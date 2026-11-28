@@ -1,16 +1,21 @@
 -- Tighten row-level access for profiles, jobs, applications, and conversations.
 -- Run after the core schema and existing profile/application migrations.
 
+-- Keep SECURITY DEFINER helpers outside the exposed public API schema.
+create schema if not exists hirewise_private;
+revoke all on schema hirewise_private from public, anon, authenticated;
+grant usage on schema hirewise_private to authenticated;
+
 -- Policies use this SECURITY DEFINER helper so role checks do not recursively
 -- invoke the profiles table's own RLS policies.
-create or replace function public.hirewise_has_role(check_user_id uuid, expected_role text)
+create or replace function hirewise_private.hirewise_has_role(check_user_id uuid, expected_role text)
 returns boolean
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-  select exists (
+  select auth.uid() is not null and exists (
     select 1
     from public.profiles
     where id = check_user_id
@@ -18,26 +23,34 @@ as $$
   );
 $$;
 
-revoke all on function public.hirewise_has_role(uuid, text) from public;
-grant execute on function public.hirewise_has_role(uuid, text) to authenticated;
+revoke all on function hirewise_private.hirewise_has_role(uuid, text) from public, anon, authenticated;
+grant execute on function hirewise_private.hirewise_has_role(uuid, text) to authenticated;
 
 -- This SECURITY DEFINER lookup avoids recursive RLS when deciding whether a
 -- candidate may still view an inactive job they applied to.
-create or replace function public.hirewise_is_applicant(check_job_id uuid, check_candidate_id uuid)
+create or replace function hirewise_private.hirewise_is_applicant(check_job_id uuid, check_candidate_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-  select exists (
+  select auth.uid() is not null
+    and (
+      auth.uid() = check_candidate_id
+      or exists (
+        select 1 from public.jobs
+        where id = check_job_id and company_id = auth.uid()
+      )
+    )
+    and exists (
     select 1 from public.applications
     where job_id = check_job_id and candidate_id = check_candidate_id
   );
 $$;
 
-revoke all on function public.hirewise_is_applicant(uuid, uuid) from public;
-grant execute on function public.hirewise_is_applicant(uuid, uuid) to authenticated;
+revoke all on function hirewise_private.hirewise_is_applicant(uuid, uuid) from public, anon, authenticated;
+grant execute on function hirewise_private.hirewise_is_applicant(uuid, uuid) to authenticated;
 
 -- A user can choose a role at signup, but cannot promote their account later.
 create or replace function public.hirewise_prevent_profile_role_change()
@@ -74,7 +87,7 @@ create policy "Companies can view applicants"
   on public.profiles for select to authenticated
   using (
     role = 'candidate'
-    and public.hirewise_has_role(auth.uid(), 'company')
+    and hirewise_private.hirewise_has_role(auth.uid(), 'company')
     and exists (
       select 1
       from public.applications a
@@ -88,7 +101,7 @@ create policy "Candidates can view hiring companies"
   on public.profiles for select to authenticated
   using (
     role = 'company'
-    and public.hirewise_has_role(auth.uid(), 'candidate')
+    and hirewise_private.hirewise_has_role(auth.uid(), 'candidate')
     and (
       exists (select 1 from public.jobs j where j.company_id = profiles.id and j.is_active)
       or exists (
@@ -110,7 +123,7 @@ drop policy if exists "Companies can view candidate applicants only" on public.c
 create policy "Companies can view candidate applicants only"
   on public.candidate_profiles for select to authenticated
   using (
-    public.hirewise_has_role(auth.uid(), 'company')
+    hirewise_private.hirewise_has_role(auth.uid(), 'company')
     and exists (
       select 1
       from public.applications a
@@ -127,7 +140,7 @@ drop policy if exists "Candidates can view hiring company profiles" on public.co
 create policy "Candidates can view hiring company profiles"
   on public.company_profiles for select to authenticated
   using (
-    public.hirewise_has_role(auth.uid(), 'candidate')
+    hirewise_private.hirewise_has_role(auth.uid(), 'candidate')
     and (
       exists (select 1 from public.jobs j where j.company_id = company_profiles.id and j.is_active)
       or exists (
@@ -159,21 +172,21 @@ create policy "Authenticated users can view relevant jobs"
   using (
     is_active
     or auth.uid() = company_id
-    or public.hirewise_is_applicant(id, auth.uid())
+    or hirewise_private.hirewise_is_applicant(id, auth.uid())
   );
 
 create policy "Companies can insert their own jobs"
   on public.jobs for insert to authenticated
-  with check (auth.uid() = company_id and public.hirewise_has_role(auth.uid(), 'company'));
+  with check (auth.uid() = company_id and hirewise_private.hirewise_has_role(auth.uid(), 'company'));
 
 create policy "Companies can update their own jobs"
   on public.jobs for update to authenticated
-  using (auth.uid() = company_id and public.hirewise_has_role(auth.uid(), 'company'))
-  with check (auth.uid() = company_id and public.hirewise_has_role(auth.uid(), 'company'));
+  using (auth.uid() = company_id and hirewise_private.hirewise_has_role(auth.uid(), 'company'))
+  with check (auth.uid() = company_id and hirewise_private.hirewise_has_role(auth.uid(), 'company'));
 
 create policy "Companies can delete their own jobs"
   on public.jobs for delete to authenticated
-  using (auth.uid() = company_id and public.hirewise_has_role(auth.uid(), 'company'));
+  using (auth.uid() = company_id and hirewise_private.hirewise_has_role(auth.uid(), 'company'));
 
 -- Applicants can apply only as candidates and only to active jobs.
 drop policy if exists "Candidates can apply to jobs" on public.applications;
@@ -181,7 +194,7 @@ create policy "Candidates can apply to jobs"
   on public.applications for insert to authenticated
   with check (
     auth.uid() = candidate_id
-    and public.hirewise_has_role(auth.uid(), 'candidate')
+    and hirewise_private.hirewise_has_role(auth.uid(), 'candidate')
     and exists (select 1 from public.jobs j where j.id = job_id and j.is_active)
   );
 
@@ -190,7 +203,7 @@ create policy "Candidates can withdraw their own pending applications"
   on public.applications for delete to authenticated
   using (
     auth.uid() = candidate_id
-    and public.hirewise_has_role(auth.uid(), 'candidate')
+    and hirewise_private.hirewise_has_role(auth.uid(), 'candidate')
     and status = 'applied'
   );
 
@@ -199,11 +212,11 @@ drop policy if exists "Companies can update status for their job applications" o
 create policy "Companies can update status for their job applications"
   on public.applications for update to authenticated
   using (
-    public.hirewise_has_role(auth.uid(), 'company')
+    hirewise_private.hirewise_has_role(auth.uid(), 'company')
     and exists (select 1 from public.jobs j where j.id = job_id and j.company_id = auth.uid())
   )
   with check (
-    public.hirewise_has_role(auth.uid(), 'company')
+    hirewise_private.hirewise_has_role(auth.uid(), 'company')
     and exists (select 1 from public.jobs j where j.id = job_id and j.company_id = auth.uid())
   );
 
@@ -248,13 +261,13 @@ create policy "Applicants can start conversations with hiring companies"
     (
       (
         auth.uid() = candidate_id
-        and public.hirewise_has_role(auth.uid(), 'candidate')
-        and public.hirewise_has_role(company_id, 'company')
+      and hirewise_private.hirewise_has_role(auth.uid(), 'candidate')
+      and hirewise_private.hirewise_has_role(company_id, 'company')
       )
       or (
         auth.uid() = company_id
-        and public.hirewise_has_role(auth.uid(), 'company')
-        and public.hirewise_has_role(candidate_id, 'candidate')
+        and hirewise_private.hirewise_has_role(auth.uid(), 'company')
+        and hirewise_private.hirewise_has_role(candidate_id, 'candidate')
       )
     )
     and exists (
