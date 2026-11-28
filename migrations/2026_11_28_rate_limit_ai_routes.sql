@@ -81,7 +81,11 @@ begin
     set window_bucket = excluded.window_bucket,
         request_count = case
           when hirewise_private.ai_rate_limits.window_bucket = excluded.window_bucket
-            then pg_catalog.least(hirewise_private.ai_rate_limits.request_count + 1, v_limit + 1)
+            then case
+              when hirewise_private.ai_rate_limits.request_count < v_limit
+                then hirewise_private.ai_rate_limits.request_count + 1
+              else v_limit + 1
+            end
           else 1
         end
   returning request_count into v_request_count;
