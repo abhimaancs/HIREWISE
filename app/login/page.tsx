@@ -69,9 +69,9 @@ export default function LoginPage() {
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {[
-                [<Zap size={16} />, 'Instant AI matching', 'See your fit score for every job'],
-                [<Users size={16} />, 'Direct to companies', 'No recruiters, no gatekeepers'],
-                [<Shield size={16} />, 'Your data stays yours', 'Row-level security, always private'],
+                [<Zap key="matching" size={16} />, 'Instant AI matching', 'See your fit score for every job'],
+                [<Users key="companies" size={16} />, 'Direct to companies', 'No recruiters, no gatekeepers'],
+                [<Shield key="privacy" size={16} />, 'Your data stays yours', 'Row-level security, always private'],
               ].map(([icon, title, desc], i) => (
                 <div key={i as number} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                   <div style={{ width: 32, height: 32, background: 'rgba(255,255,255,0.15)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>{icon as React.ReactNode}</div>
@@ -173,3 +173,4 @@ export default function LoginPage() {
     </>
   )
 }
+

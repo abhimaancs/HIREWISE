@@ -57,7 +57,7 @@ export default function AboutPage() {
             Match the right people to the right roles — using AI, not luck.
           </div>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-            We believe your next job shouldn't depend on knowing the right person or optimising your resume for a keyword scanner. It should depend on your actual skills, your real experience, and your genuine fit for a role. That's what HireWise is built to achieve.
+            We believe your next job shouldn&apos;t depend on knowing the right person or optimising your resume for a keyword scanner. It should depend on your actual skills, your real experience, and your genuine fit for a role. That&apos;s what HireWise is built to achieve.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export default function AboutPage() {
 
         {/* What makes it different */}
         <div className="fade-up-3" style={{ background: 'var(--surface-0)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: '2rem', marginBottom: '3rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>How it's different from LinkedIn / Naukri</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>How it&apos;s different from LinkedIn / Naukri</div>
           <div className="compare-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             <div style={{ background: 'var(--danger-subtle)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 10 }}>Old way</div>
@@ -145,3 +145,4 @@ export default function AboutPage() {
     </>
   )
 }
+

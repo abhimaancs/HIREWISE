@@ -58,7 +58,7 @@ export default function HowItWorksPage() {
             <span style={{ background: 'linear-gradient(135deg,var(--accent),var(--accent-hover))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>hired in 3 steps</span>
           </h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', maxWidth: 480, margin: '0 auto', lineHeight: 1.8 }}>
-            HireWise uses AI to do what takes hours manually — in seconds. Here's exactly how it works.
+            HireWise uses AI to do what takes hours manually — in seconds. Here&apos;s exactly how it works.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export default function HowItWorksPage() {
         <div className="fade-up-2" style={{ marginBottom: '4rem' }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
             <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-.5px', marginBottom: 8 }}>Built for both sides</div>
-            <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Whether you're looking for a job or looking to hire</div>
+            <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Whether you&apos;re looking for a job or looking to hire</div>
           </div>
           <div className="roles-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             <div style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-lg)', padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
@@ -215,3 +215,4 @@ export default function HowItWorksPage() {
     </>
   )
 }
+
