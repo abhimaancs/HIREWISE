@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { readJsonBody, requireRole } from '@/lib/api-auth'
+import { enforceAiRateLimit, readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,6 +11,8 @@ export async function POST(req: NextRequest) {
     if (!candidate || !job || typeof job.title !== 'string') {
       return NextResponse.json({ error: 'Invalid candidate or job data' }, { status: 400 })
     }
+    const rateLimitResponse = await enforceAiRateLimit(auth.supabase, 'cover-letter')
+    if (rateLimitResponse) return rateLimitResponse
 
     const prompt = `Write a professional, concise cover letter for this candidate applying to this job.
 
@@ -42,14 +44,16 @@ Tone: professional but human. Not generic. Max 200 words. Start directly with "D
         'HTTP-Referer': 'https://hirewise-henna.vercel.app',
         'X-Title': 'HireWise'
       },
+      signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
         model: 'mistralai/mistral-7b-instruct',
         messages: [{ role: 'user', content: prompt }],
-        temperature: 0.4
+        temperature: 0.4,
+        max_tokens: 500
       })
     })
 
-    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${await res.text()}`)
+    if (!res.ok) throw new Error('OpenRouter request failed')
 
     const data = await res.json()
     const text = data?.choices?.[0]?.message?.content
@@ -58,7 +62,9 @@ Tone: professional but human. Not generic. Max 200 words. Start directly with "D
     return NextResponse.json({ coverLetter: text })
 
   } catch (error: any) {
-    console.error('Cover letter error:', error?.message)
-    return NextResponse.json({ error: 'Generation failed' }, { status: 500 })
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    console.error('Cover letter error:', timedOut ? 'provider timeout' : 'request failed')
+    return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Generation failed' }, { status: timedOut ? 504 : 502 })
   }
 }
+
