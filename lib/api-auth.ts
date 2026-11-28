@@ -4,6 +4,10 @@ import { NextResponse } from 'next/server'
 
 export type AppRole = 'candidate' | 'company'
 
+type JsonBodyResult<T> =
+  | { data: T; error: null }
+  | { data: null; error: NextResponse }
+
 export async function requireRole(role: AppRole) {
   const cookieStore = cookies()
   const supabase = createServerClient(
@@ -26,10 +30,45 @@ export async function requireRole(role: AppRole) {
   return { supabase, user, response: null }
 }
 
-export function rejectLargeRequest(req: Request, maxBytes = 256_000) {
+export async function readJsonBody<T>(req: Request, maxBytes = 256_000): Promise<JsonBodyResult<T>> {
   const contentLength = Number(req.headers.get('content-length') || 0)
   if (contentLength > maxBytes) {
-    return NextResponse.json({ error: 'Request is too large' }, { status: 413 })
+    return { data: null, error: NextResponse.json({ error: 'Request is too large' }, { status: 413 }) }
   }
-  return null
+
+  if (!req.body) {
+    return { data: null, error: NextResponse.json({ error: 'Request body is required' }, { status: 400 }) }
+  }
+
+  const reader = req.body.getReader()
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      totalBytes += value.byteLength
+      if (totalBytes > maxBytes) {
+        await reader.cancel()
+        return { data: null, error: NextResponse.json({ error: 'Request is too large' }, { status: 413 }) }
+      }
+      chunks.push(value)
+    }
+
+    const bytes = new Uint8Array(totalBytes)
+    let offset = 0
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+
+    try {
+      return { data: JSON.parse(new TextDecoder().decode(bytes)) as T, error: null }
+    } catch {
+      return { data: null, error: NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 }) }
+    }
+  } catch {
+    return { data: null, error: NextResponse.json({ error: 'Could not read request body' }, { status: 400 }) }
+  }
 }

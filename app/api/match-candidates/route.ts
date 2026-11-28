@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { rejectLargeRequest, requireRole } from '@/lib/api-auth'
+import { readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const oversized = rejectLargeRequest(req)
-    if (oversized) return oversized
     const auth = await requireRole('company')
     if (auth.response) return auth.response
-    const { job_id } = await req.json()
+    const body = await readJsonBody<{ job_id: string }>(req)
+    if (body.error) return body.error
+    const { job_id } = body.data
     if (typeof job_id !== 'string') {
       return NextResponse.json({ error: 'Missing data' }, { status: 400 })
     }
@@ -129,7 +129,7 @@ Sort by match_score descending.`
         )
         if (!candidate) return null
         return {
-        job: candidate,
+          job: candidate,
           match_score: Math.max(0, Math.min(100, Number(score.match_score) || 50)),
           match_reason: score.match_reason || 'No reason provided'
         }

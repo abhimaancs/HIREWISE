@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { rejectLargeRequest, requireRole } from '@/lib/api-auth'
+import { readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const oversized = rejectLargeRequest(req)
-    if (oversized) return oversized
     const auth = await requireRole('candidate')
     if (auth.response) return auth.response
-    const { candidate, jobs } = await req.json()
+    const body = await readJsonBody<{ candidate: any; jobs: any[] }>(req)
+    if (body.error) return body.error
+    const { candidate, jobs } = body.data
 
     if (!candidate || !Array.isArray(jobs) || jobs.length === 0 || jobs.length > 30) {
       return NextResponse.json({ error: 'Missing candidate or jobs' }, { status: 400 })

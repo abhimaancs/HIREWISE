@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { rejectLargeRequest, requireRole } from '@/lib/api-auth'
+import { readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const oversized = rejectLargeRequest(req, 32_000)
-    if (oversized) return oversized
     const auth = await requireRole('candidate')
     if (auth.response) return auth.response
-    const { candidate, job } = await req.json()
+    const body = await readJsonBody<{ candidate: any; job: any }>(req, 32_000)
+    if (body.error) return body.error
+    const { candidate, job } = body.data
     if (!candidate || !job || typeof job.title !== 'string') {
       return NextResponse.json({ error: 'Invalid candidate or job data' }, { status: 400 })
     }
