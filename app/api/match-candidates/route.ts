@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { readJsonBody, requireRole } from '@/lib/api-auth'
+import { enforceAiRateLimit, readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
     ])
     if (profilesError || detailsError) throw profilesError || detailsError
     const candidates = (profiles || []).map(p => ({ ...p, ...(details?.find(c => c.id === p.id) || {}) }))
+    const rateLimitResponse = await enforceAiRateLimit(auth.supabase, 'match-candidates')
+    if (rateLimitResponse) return rateLimitResponse
 
     const prompt = `You are an expert technical recruiter. Score how well each candidate matches this job.
 
@@ -67,21 +69,22 @@ Sort by match_score descending.`
         'HTTP-Referer': 'https://hirewise-henna.vercel.app',
         'X-Title': 'HireWise'
       },
+      signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
         model: 'mistralai/mistral-7b-instruct',
         messages: [
           { role: 'system', content: 'You are a technical recruiter. You return ONLY valid JSON arrays. No markdown, no explanation.' },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.1
+        temperature: 0.1,
+        max_tokens: 4_000
       })
     })
 
+    if (!res.ok) throw new Error('AI provider request failed')
     const data = await res.json()
-    console.log('OpenRouter response status:', res.status)
 
     const text = data?.choices?.[0]?.message?.content || ''
-    console.log('AI text:', text)
 
     // Parse AI response
     let scores: any[] = []
@@ -150,7 +153,9 @@ Sort by match_score descending.`
     return NextResponse.json({ matches })
 
   } catch (error: any) {
-    console.error('Match candidates error:', error?.message)
-    return NextResponse.json({ error: 'Matching failed', detail: error?.message }, { status: 500 })
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    console.error('Match candidates error:', timedOut ? 'provider timeout' : 'request failed')
+    return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Matching failed' }, { status: timedOut ? 504 : 502 })
   }
 }
+

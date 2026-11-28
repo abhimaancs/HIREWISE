@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { readJsonBody, requireRole } from '@/lib/api-auth'
+import { enforceAiRateLimit, readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
     try {
@@ -11,6 +11,8 @@ export async function POST(req: NextRequest) {
         if (typeof resumeText !== 'string' || !resumeText.trim()) {
             return NextResponse.json({ error: 'No resume text provided' }, { status: 400 })
         }
+        const rateLimitResponse = await enforceAiRateLimit(auth.supabase, 'parse-resume')
+        if (rateLimitResponse) return rateLimitResponse
 
         const prompt = `Extract structured information from this resume. Return ONLY valid JSON, no markdown.
 
@@ -32,12 +34,15 @@ Return this exact JSON structure:
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(20_000),
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }]
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { maxOutputTokens: 1_000 }
                 })
             }
         )
 
+        if (!res.ok) throw new Error('AI provider request failed')
         const data = await res.json()
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
         const cleaned = text.replace(/```json|```/g, '').trim()
@@ -46,7 +51,9 @@ Return this exact JSON structure:
         return NextResponse.json({ data: parsed })
 
     } catch (error: any) {
-        console.error('Resume parse error:', error)
-        return NextResponse.json({ error: 'Failed to parse resume', detail: error?.message }, { status: 500 })
+        const timedOut = error instanceof Error && error.name === 'TimeoutError'
+        console.error('Resume parse error:', timedOut ? 'provider timeout' : 'request failed')
+        return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Failed to parse resume' }, { status: timedOut ? 504 : 502 })
     }
 }
+
