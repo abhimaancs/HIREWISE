@@ -4,12 +4,12 @@ import { createClient } from '@supabase/supabase-js'
 import test from 'node:test'
 
 const projectUrl = process.env.HIREWISE_RLS_TEST_SUPABASE_URL
-const publishableKey = process.env.HIREWISE_RLS_TEST_ANON_KEY
-const serviceRoleKey = process.env.HIREWISE_RLS_TEST_SERVICE_ROLE_KEY
+const publishableKey = process.env.HIREWISE_RLS_TEST_PUBLISHABLE_KEY
+const secretKey = process.env.HIREWISE_RLS_TEST_SECRET_KEY
 const missingSettings = [
   ['HIREWISE_RLS_TEST_SUPABASE_URL', projectUrl],
-  ['HIREWISE_RLS_TEST_ANON_KEY', publishableKey],
-  ['HIREWISE_RLS_TEST_SERVICE_ROLE_KEY', serviceRoleKey],
+  ['HIREWISE_RLS_TEST_PUBLISHABLE_KEY', publishableKey],
+  ['HIREWISE_RLS_TEST_SECRET_KEY', secretKey],
 ].filter(([, value]) => !value).map(([name]) => name)
 
 const isolatedProjectHost = 'qxjzsusdlbppyluranvu.supabase.co'
@@ -40,9 +40,9 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
     isolatedProjectHost,
     'RLS integration tests are restricted to the isolated Hirewise test project',
   )
-  assert.notEqual(serviceRoleKey, publishableKey, 'Use a separate service-role key for test setup')
+  assert.notEqual(secretKey, publishableKey, 'Use a separate secret key for test setup')
 
-  const admin = makeClient(projectUrl, serviceRoleKey)
+  const admin = makeClient(projectUrl, secretKey)
   const runId = randomUUID()
   const password = `${randomBytes(32).toString('base64url')}aA1!`
   const createdUserIds = []

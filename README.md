@@ -313,8 +313,8 @@ Get OpenRouter key: [openrouter.ai/keys](https://openrouter.ai/keys)
 | Secret | Value |
 |---|---|
 | `HIREWISE_RLS_TEST_SUPABASE_URL` | URL of the dedicated Hirewise test project |
-| `HIREWISE_RLS_TEST_ANON_KEY` | Publishable/anon key for that test project |
-| `HIREWISE_RLS_TEST_SERVICE_ROLE_KEY` | Service-role key for that test project only |
+| `HIREWISE_RLS_TEST_PUBLISHABLE_KEY` | Publishable key for that test project |
+| `HIREWISE_RLS_TEST_SECRET_KEY` | Secret key for that test project only |
 
 The test refuses to run against any project except the isolated Hirewise test project. It creates three temporary accounts and synthetic profiles, an application, and PDF resumes; it checks candidate, company, and unrelated-user access through the authenticated API, then removes the files through Storage and deletes the test accounts. Never configure production credentials for these tests.
 
