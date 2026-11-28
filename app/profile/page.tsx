@@ -44,9 +44,9 @@ export default function ProfilePage() {
       setProfile({ ...(p ?? {}), ...(c ?? {}) })
       setSkills(c?.skills || [])
       if (c?.resume_url) {
-        setResumeUrl(c.resume_url)
-        const parts = c.resume_url.split('/')
-        setResumeFileName(decodeURIComponent(parts[parts.length - 1]))
+        const { data: signedResume } = await supabase.storage.from('resumes').createSignedUrl(c.resume_url, 3600)
+        setResumeUrl(signedResume?.signedUrl ?? null)
+        setResumeFileName(c.resume_url.split('/').pop() ?? 'resume.pdf')
       }
     } catch (err) { console.error(err) }
     finally { setLoading(false) }
@@ -135,16 +135,18 @@ export default function ProfilePage() {
     const file = e.target.files?.[0]
     if (!file || !userId) return
     e.target.value = ''
+    if (file.type !== 'application/pdf') { setUploadError('Please upload a PDF file.'); return }
+    if (file.size > 10 * 1024 * 1024) { setUploadError('Resume must be 10 MB or smaller.'); return }
     setUploading(true); setUploadError(''); setUploadSuccess(false)
     try {
       const filePath = `${userId}/resume.pdf`
       const { error: storageError } = await supabase.storage.from('resumes').upload(filePath, file, { upsert: true, contentType: 'application/pdf' })
       if (storageError) { setUploadError('Upload failed: ' + storageError.message); return }
-      const { data: urlData } = supabase.storage.from('resumes').getPublicUrl(filePath)
-      const publicUrl = urlData.publicUrl
-      const { error: dbError } = await supabase.from('candidate_profiles').upsert({ id: userId, resume_url: publicUrl, skills: [], experience_years: 0 }, { onConflict: 'id' })
+      const { data: signedResume, error: signedUrlError } = await supabase.storage.from('resumes').createSignedUrl(filePath, 3600)
+      if (signedUrlError || !signedResume) { setUploadError('Uploaded, but could not create a private resume link. Please try again.'); return }
+      const { error: dbError } = await supabase.from('candidate_profiles').upsert({ id: userId, resume_url: filePath, skills: [], experience_years: 0 }, { onConflict: 'id' })
       if (dbError) { setUploadError('Saved to storage but failed to update profile: ' + dbError.message); return }
-      setResumeUrl(publicUrl); setResumeFileName(file.name); setUploadSuccess(true)
+      setResumeUrl(signedResume.signedUrl); setResumeFileName(file.name); setUploadSuccess(true)
       setTimeout(() => setUploadSuccess(false), 3000)
 
       // ── Auto-parse after successful upload ──
@@ -405,3 +407,4 @@ export default function ProfilePage() {
     </>
   )
 }
+
