@@ -194,7 +194,7 @@ export default function ApplicationsPage() {
                     </div>
                     {app.status === 'shortlisted' && (
                       <div style={{ marginTop: 10, background: 'var(--success-subtle)', border: '1px solid var(--success-border)', borderRadius: 'var(--radius-sm)', padding: '8px 12px', fontSize: 13, color: 'var(--success)', fontWeight: 500 }}>
-                        🎉 You've been shortlisted! The company may reach out soon.
+                        🎉 You&apos;ve been shortlisted! The company may reach out soon.
                       </div>
                     )}
                     {app.status === 'rejected' && (
@@ -235,3 +235,4 @@ export default function ApplicationsPage() {
     </>
   )
 }
+

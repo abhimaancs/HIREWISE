@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { parseJsonBody } from './parse-json-body.mjs'
 
 export type AppRole = 'candidate' | 'company'
 
@@ -31,44 +32,10 @@ export async function requireRole(role: AppRole) {
 }
 
 export async function readJsonBody<T>(req: Request, maxBytes = 256_000): Promise<JsonBodyResult<T>> {
-  const contentLength = Number(req.headers.get('content-length') || 0)
-  if (contentLength > maxBytes) {
-    return { data: null, error: NextResponse.json({ error: 'Request is too large' }, { status: 413 }) }
+  const result = await parseJsonBody<T>(req, maxBytes)
+  if (result.error !== null) {
+    return { data: null, error: NextResponse.json({ error: result.error }, { status: result.status }) }
   }
-
-  if (!req.body) {
-    return { data: null, error: NextResponse.json({ error: 'Request body is required' }, { status: 400 }) }
-  }
-
-  const reader = req.body.getReader()
-  const chunks: Uint8Array[] = []
-  let totalBytes = 0
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      totalBytes += value.byteLength
-      if (totalBytes > maxBytes) {
-        await reader.cancel()
-        return { data: null, error: NextResponse.json({ error: 'Request is too large' }, { status: 413 }) }
-      }
-      chunks.push(value)
-    }
-
-    const bytes = new Uint8Array(totalBytes)
-    let offset = 0
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset)
-      offset += chunk.byteLength
-    }
-
-    try {
-      return { data: JSON.parse(new TextDecoder().decode(bytes)) as T, error: null }
-    } catch {
-      return { data: null, error: NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 }) }
-    }
-  } catch {
-    return { data: null, error: NextResponse.json({ error: 'Could not read request body' }, { status: 400 }) }
-  }
+  return { data: result.data, error: null }
 }
+

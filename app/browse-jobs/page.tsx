@@ -132,7 +132,7 @@ export default function BrowseJobsPage() {
         {/* Bottom CTA */}
         <div style={{textAlign:'center',marginTop:'3rem',padding:'2.5rem',background:'var(--accent-subtle)',border:'1px solid var(--accent-border)',borderRadius:'var(--radius-xl)'}}>
           <div style={{fontSize:20,fontWeight:800,color:'var(--text-primary)',letterSpacing:'-.5px',marginBottom:8}}>Get matched to the right job with AI</div>
-          <div style={{fontSize:13,color:'var(--text-secondary)',marginBottom:'1.25rem'}}>Don't apply blindly. Sign up and let AI show you where you genuinely fit best.</div>
+          <div style={{fontSize:13,color:'var(--text-secondary)',marginBottom:'1.25rem'}}>Don&apos;t apply blindly. Sign up and let AI show you where you genuinely fit best.</div>
           <Link href="/signup">
             <button style={{padding:'11px 28px',background:'var(--accent)',border:'none',borderRadius:'var(--radius-md)',color:'#fff',fontSize:14,fontWeight:700,cursor:'pointer',fontFamily:'inherit',boxShadow:'0 4px 14px rgba(13,148,136,0.25)'}}>
               Get AI matches →
@@ -143,3 +143,4 @@ export default function BrowseJobsPage() {
     </>
   )
 }
+

@@ -119,7 +119,7 @@ function SignupForm() {
 
             <div className="fade-up" style={{ marginBottom: '1.75rem' }}>
               <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.04em', marginBottom: 6 }}>Create your account</h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Join HireWise — it's free to get started</p>
+              <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Join HireWise — it&apos;s free to get started</p>
             </div>
 
             {/* Role toggle */}
@@ -211,3 +211,4 @@ function SignupForm() {
 export default function SignupPage() {
   return <Suspense><SignupForm /></Suspense>
 }
+

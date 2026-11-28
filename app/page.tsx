@@ -319,7 +319,7 @@ export default function HomePage() {
         <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
           <Link href="/signup">
             <button className="btn-hero glow-btn" style={{ padding: '13px 32px', background: 'var(--accent)', border: 'none', borderRadius: 12, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter,sans-serif', boxShadow: '0 4px 14px rgba(13,148,136,0.3)' }}>
-              Try it yourself — it's free →
+              Try it yourself — it&apos;s free →
             </button>
           </Link>
         </div>
@@ -354,7 +354,7 @@ export default function HomePage() {
         <div className="big-card-teal" style={{ background: 'var(--accent)', border: 'none', borderRadius: 22, padding: '2.25rem', boxShadow: '0 8px 32px rgba(13,148,136,.25)' }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 14 }}>For Candidates</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#ffffff', marginBottom: 10, letterSpacing: '-.8px', lineHeight: 1.2 }}>Find your perfect role faster</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', lineHeight: 1.8, marginBottom: '1.5rem' }}>Complete your profile, add your skills, and let AI find the jobs where you're genuinely the best fit. Apply in one click.</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', lineHeight: 1.8, marginBottom: '1.5rem' }}>Complete your profile, add your skills, and let AI find the jobs where you&apos;re genuinely the best fit. Apply in one click.</div>
           <Link href="/signup">
             <button className="cta-btn" style={{ padding: '11px 24px', background: '#ffffff', border: 'none', borderRadius: 10, color: 'var(--accent)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}>Get started →</button>
           </Link>
@@ -383,3 +383,4 @@ export default function HomePage() {
     </>
   )
 }
+

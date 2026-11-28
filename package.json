@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.0",
@@ -30,3 +32,4 @@
     "typescript": "^5"
   }
 }
+
