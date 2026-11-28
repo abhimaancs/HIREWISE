@@ -17,6 +17,7 @@ export default function CandidateDetailPage() {
   const router = useRouter()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [details, setDetails] = useState<CandidateProfile | null>(null)
+  const [resumeUrl, setResumeUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [startingChat, setStartingChat] = useState(false)
 
@@ -32,6 +33,10 @@ export default function CandidateDetailPage() {
 
       setProfile(p)
       setDetails(d)
+      if (d?.resume_url) {
+        const { data: signedResume } = await supabase.storage.from('resumes').createSignedUrl(d.resume_url, 3600)
+        setResumeUrl(signedResume?.signedUrl ?? null)
+      }
       setLoading(false)
     }
     init()
@@ -165,9 +170,9 @@ export default function CandidateDetailPage() {
               {startingChat ? 'Opening chat…' : 'Message candidate'}
             </button>
 
-            {details?.resume_url && (
+            {resumeUrl && (
               <a
-                href={details.resume_url}
+                href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ textDecoration: 'none' }}
@@ -223,19 +228,19 @@ export default function CandidateDetailPage() {
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Resume</span>
           </div>
 
-          {details?.resume_url ? (
+          {resumeUrl ? (
             <div>
               {/* Embedded PDF viewer */}
               <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', overflow: 'hidden', marginBottom: 12, background: 'var(--surface-1)' }}>
                 <iframe
-                  src={`${details.resume_url}#toolbar=0`}
+                  src={`${resumeUrl}#toolbar=0`}
                   width="100%"
                   height="560"
                   style={{ display: 'block', border: 'none' }}
                   title={`${profile.name}'s resume`}
                 />
               </div>
-              <a href={details.resume_url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+              <a href={resumeUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
                 <button style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 18px', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
                   <ExternalLink size={13} /> Open in new tab
                 </button>
@@ -277,3 +282,4 @@ export default function CandidateDetailPage() {
     </>
   )
 }
+

@@ -281,23 +281,8 @@ Run the following in your Supabase project's **SQL Editor** (Dashboard → SQL E
 
 In your Supabase Dashboard → **Storage**:
 1. Create a new bucket named `resumes`
-2. Set it to **Public**
-3. Add this RLS policy (SQL Editor):
-
-```sql
--- Allow authenticated users to upload their own resume
-create policy "Candidates can upload own resume"
-  on storage.objects for insert
-  with check (
-    bucket_id = 'resumes'
-    AND auth.uid()::text = (storage.foldername(name))[1]
-  );
-
--- Allow public read
-create policy "Public can view resumes"
-  on storage.objects for select
-  using (bucket_id = 'resumes');
-```
+2. Keep it **Private** and restrict uploads to PDF files up to 10 MB
+3. Apply the storage policies in `migrations/2026_11_28_secure_resume_storage.sql`:
 
 ### 5. Run the dev server
 
@@ -366,3 +351,4 @@ hirewise/
 ## License
 
 MIT
+

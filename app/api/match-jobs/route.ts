@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonBody, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const { candidate, jobs } = await req.json()
+    const auth = await requireRole('candidate')
+    if (auth.response) return auth.response
+    const body = await readJsonBody<{ candidate: any; jobs: any[] }>(req)
+    if (body.error) return body.error
+    const { candidate, jobs } = body.data
 
-    if (!candidate || !jobs?.length) {
+    if (!candidate || !Array.isArray(jobs) || jobs.length === 0 || jobs.length > 30) {
       return NextResponse.json({ error: 'Missing candidate or jobs' }, { status: 400 })
+    }
+    if (!Array.isArray(candidate.skills) || jobs.some((j: any) => !j || typeof j.id !== 'string' || typeof j.title !== 'string')) {
+      return NextResponse.json({ error: 'Invalid candidate or job data' }, { status: 400 })
     }
 
     const prompt = `You are a smart job matching AI. Score how well this candidate matches each job.
