@@ -97,11 +97,8 @@ function CandidatesContent() {
   const matchCandidates = async (job: Job) => {
     setMatching(true); setMatches([])
     try {
-      const { data: profiles } = await supabase.from('profiles').select('*').eq('role', 'candidate')
-      const { data: details } = await supabase.from('candidate_profiles').select('*')
-      if (!profiles?.length) { setMatching(false); setLoading(false); return }
-      const candidates: CandidateProfile[] = profiles.map(p => ({ ...p, ...(details?.find(c => c.id === p.id) || {}) }))
-      const res = await fetch('/api/match-candidates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, candidates }) })
+      const res = await fetch('/api/match-candidates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job_id: job.id }) })
+      if (!res.ok) throw new Error('Candidate matching request failed')
       const { matches: m } = await res.json()
       setMatches(m || [])
     } catch (err) { console.error(err) }

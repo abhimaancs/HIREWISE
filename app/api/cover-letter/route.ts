@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rejectLargeRequest, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
+    const oversized = rejectLargeRequest(req, 32_000)
+    if (oversized) return oversized
+    const auth = await requireRole('candidate')
+    if (auth.response) return auth.response
     const { candidate, job } = await req.json()
+    if (!candidate || !job || typeof job.title !== 'string') {
+      return NextResponse.json({ error: 'Invalid candidate or job data' }, { status: 400 })
+    }
 
     const prompt = `Write a professional, concise cover letter for this candidate applying to this job.
 

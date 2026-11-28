@@ -1,12 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rejectLargeRequest, requireRole } from '@/lib/api-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const { job, candidates } = await req.json()
-
-    if (!job || !Array.isArray(candidates) || candidates.length === 0) {
+    const oversized = rejectLargeRequest(req)
+    if (oversized) return oversized
+    const auth = await requireRole('company')
+    if (auth.response) return auth.response
+    const { job_id } = await req.json()
+    if (typeof job_id !== 'string') {
       return NextResponse.json({ error: 'Missing data' }, { status: 400 })
     }
+
+    const { data: job } = await auth.supabase.from('jobs').select('*').eq('id', job_id).eq('company_id', auth.user!.id).maybeSingle()
+    if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+    const { data: applications, error: applicationsError } = await auth.supabase.from('applications').select('candidate_id').eq('job_id', job.id)
+    if (applicationsError) throw applicationsError
+    const candidateIds = Array.from(new Set((applications || []).map(a => a.candidate_id)))
+    if (!candidateIds.length) return NextResponse.json({ matches: [] })
+    if (candidateIds.length > 100) return NextResponse.json({ error: 'Too many applicants to rank in one request' }, { status: 413 })
+
+    const [{ data: profiles, error: profilesError }, { data: details, error: detailsError }] = await Promise.all([
+      auth.supabase.from('profiles').select('id,name').in('id', candidateIds).eq('role', 'candidate'),
+      auth.supabase.from('candidate_profiles').select('id,skills,experience_years,college,bio').in('id', candidateIds),
+    ])
+    if (profilesError || detailsError) throw profilesError || detailsError
+    const candidates = (profiles || []).map(p => ({ ...p, ...(details?.find(c => c.id === p.id) || {}) }))
 
     const prompt = `You are an expert technical recruiter. Score how well each candidate matches this job.
 
@@ -110,7 +129,7 @@ Sort by match_score descending.`
         )
         if (!candidate) return null
         return {
-          job: candidate,
+        job: candidate,
           match_score: Math.max(0, Math.min(100, Number(score.match_score) || 50)),
           match_reason: score.match_reason || 'No reason provided'
         }
