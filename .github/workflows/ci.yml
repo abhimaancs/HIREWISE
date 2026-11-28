@@ -18,8 +18,24 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - name: Check for isolated RLS test credentials
+        id: rls-test-config
+        env:
+          HIREWISE_RLS_TEST_SUPABASE_URL: ${{ secrets.HIREWISE_RLS_TEST_SUPABASE_URL }}
+          HIREWISE_RLS_TEST_ANON_KEY: ${{ secrets.HIREWISE_RLS_TEST_ANON_KEY }}
+          HIREWISE_RLS_TEST_SERVICE_ROLE_KEY: ${{ secrets.HIREWISE_RLS_TEST_SERVICE_ROLE_KEY }}
+        run: |
+          if [[ -z "$HIREWISE_RLS_TEST_SUPABASE_URL" && -z "$HIREWISE_RLS_TEST_ANON_KEY" && -z "$HIREWISE_RLS_TEST_SERVICE_ROLE_KEY" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$HIREWISE_RLS_TEST_SUPABASE_URL" || -z "$HIREWISE_RLS_TEST_ANON_KEY" || -z "$HIREWISE_RLS_TEST_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Set all three HIREWISE_RLS_TEST_* repository secrets to enable the authenticated RLS integration test."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
       - name: Run authenticated Supabase RLS and resume checks
-        if: ${{ secrets.HIREWISE_RLS_TEST_SUPABASE_URL != '' && secrets.HIREWISE_RLS_TEST_ANON_KEY != '' && secrets.HIREWISE_RLS_TEST_SERVICE_ROLE_KEY != '' }}
+        if: ${{ steps.rls-test-config.outputs.configured == 'true' }}
         run: node --test tests/rls-storage.integration.test.mjs
         env:
           HIREWISE_RLS_TEST_SUPABASE_URL: ${{ secrets.HIREWISE_RLS_TEST_SUPABASE_URL }}
