@@ -11,6 +11,7 @@ export default function ChatPage({ params }: { params: { id: string } }) {
   const [otherUser, setOtherUser] = useState<Profile | null>(null)
   const [currentUser, setCurrentUser] = useState<Profile | null>(null)
   const [text, setText] = useState('')
+  const [sendError, setSendError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -50,10 +51,27 @@ export default function ChatPage({ params }: { params: { id: string } }) {
   const sendMessage = async () => {
     if (!text.trim() || sending || !currentUser) return
     setSending(true)
+    setSendError(null)
     const content = text.trim()
-    setText('')
-    await supabase.from('messages').insert({ conversation_id: params.id, sender_id: currentUser.id, content })
-    setSending(false)
+    try {
+      const response = await fetch('/api/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversation_id: params.id, content }),
+      })
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        setSendError(result?.error || 'Could not send message. Please try again.')
+        return
+      }
+
+      setText('')
+    } catch {
+      setSendError('Could not send message. Check your connection and try again.')
+    } finally {
+      setSending(false)
+    }
   }
 
   const formatTime = (ts: string) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -140,7 +158,11 @@ export default function ChatPage({ params }: { params: { id: string } }) {
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', background: 'var(--surface-0)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', flexShrink: 0 }}>
           <input
             value={text}
-            onChange={e => setText(e.target.value)}
+            maxLength={4000}
+            onChange={e => {
+              setText(e.target.value)
+              if (sendError) setSendError(null)
+            }}
             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
             placeholder="Type a message…"
             style={{ flex: 1, background: 'transparent', border: 'none', padding: '4px 0', fontSize: 14, boxShadow: 'none' }}
@@ -164,6 +186,7 @@ export default function ChatPage({ params }: { params: { id: string } }) {
               : <Send size={15} color={text.trim() ? '#fff' : 'var(--text-tertiary)'} />}
           </button>
         </div>
+        {sendError && <div role="alert" style={{ color: '#f87171', fontSize: 12, marginTop: 8 }}>{sendError}</div>}
       </div>
     </>
   )
