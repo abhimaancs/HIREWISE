@@ -56,4 +56,3 @@ Return this exact JSON structure:
         return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Failed to parse resume' }, { status: timedOut ? 504 : 502 })
     }
 }
-
