@@ -306,6 +306,18 @@ Open [http://localhost:3000](http://localhost:3000).
 Get Supabase keys: Dashboard → Settings → API
 Get OpenRouter key: [openrouter.ai/keys](https://openrouter.ai/keys)
 
+### Optional authenticated RLS integration tests
+
+`npm test` includes an authenticated Supabase integration test. It skips when the isolated test-project credentials are not configured. To enable it in GitHub Actions, add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `HIREWISE_RLS_TEST_SUPABASE_URL` | URL of the dedicated Hirewise test project |
+| `HIREWISE_RLS_TEST_ANON_KEY` | Publishable/anon key for that test project |
+| `HIREWISE_RLS_TEST_SERVICE_ROLE_KEY` | Service-role key for that test project only |
+
+The test refuses to run against any project except the isolated Hirewise test project. It creates three temporary accounts and synthetic profiles, an application, and PDF resumes; it checks candidate, company, and unrelated-user access through the authenticated API, then removes the files through Storage and deletes the test accounts. Never configure production credentials for these tests.
+
 ---
 
 ## Project Structure
