@@ -20,6 +20,7 @@ export default function ProfilePage() {
   const [uploadSuccess, setUploadSuccess] = useState(false)
   const [resumeUrl, setResumeUrl] = useState<string | null>(null)
   const [resumeFileName, setResumeFileName] = useState<string | null>(null)
+  const [resumeAiConsent, setResumeAiConsent] = useState(false)
 
   // Auto-fill state
   const [parsing, setParsing] = useState(false)
@@ -150,7 +151,7 @@ export default function ProfilePage() {
       setTimeout(() => setUploadSuccess(false), 3000)
 
       // ── Auto-parse after successful upload ──
-      await parseAndFill(file, profile, skills)
+      if (resumeAiConsent) await parseAndFill(file, profile, skills)
 
     } catch (err: any) { console.error(err); setUploadError('Something went wrong. Please try again.') }
     finally { setUploading(false) }
@@ -289,6 +290,10 @@ export default function ProfilePage() {
             {/* Resume widget */}
             <div style={{ background: 'var(--surface-0)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Resume</div>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 7, marginBottom: 10, fontSize: 11, lineHeight: 1.5, color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                <input type="checkbox" checked={resumeAiConsent} onChange={e => setResumeAiConsent(e.target.checked)} style={{ marginTop: 2, accentColor: 'var(--accent)' }} />
+                <span>Allow AI profile autofill. Extracted resume text is sent to Google AI; your PDF stays private. Review suggestions before saving.</span>
+              </label>
               {resumeUrl && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 10px', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', marginBottom: 10 }}>
                   <FileText size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
@@ -313,7 +318,7 @@ export default function ProfilePage() {
                   {uploading ? 'Uploading…' : parsing ? 'Reading resume…' : uploadSuccess ? 'Uploaded!' : resumeUrl ? 'Replace resume' : 'Upload resume'}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 3 }}>
-                  {parsing ? 'AI is extracting your info' : 'PDF · auto-fills your profile'}
+                  {parsing ? 'AI is extracting your info' : resumeAiConsent ? 'PDF · AI autofill enabled' : 'PDF · private upload only'}
                 </div>
                 <input type="file" accept=".pdf" onChange={handleResumeUpload} disabled={uploading || parsing} style={{ display: 'none' }} />
               </label>
