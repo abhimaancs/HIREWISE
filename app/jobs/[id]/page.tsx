@@ -98,10 +98,8 @@ export default function JobDetailPage() {
     const fetchMatch = async (candidate: CandidateProfile, jobData: Job) => {
         setLoadingMatch(true)
         try {
-            const res = await fetch('/api/match-jobs', {
+            const res = await fetch(`/api/match-jobs?job_id=${encodeURIComponent(jobData.id)}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ candidate, jobs: [jobData] })
             })
             const { matches } = await res.json()
             if (matches?.[0]) {
@@ -479,3 +477,4 @@ export default function JobDetailPage() {
         </>
     )
 }
+
