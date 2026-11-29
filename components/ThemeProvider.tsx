@@ -14,17 +14,31 @@ const ThemeContext = createContext<ThemeContextValue>({
 })
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    // Initialise from the value already set by the inline FOUC script
-    const [theme, setTheme] = useState<Theme>(() => {
-        if (typeof window === 'undefined') return 'dark'
-        return (document.documentElement.getAttribute('data-theme') as Theme) || 'dark'
-    })
+    // Keep server markup and the first client render identical. Restore the
+    // saved preference after hydration so the theme toggle cannot mismatch.
+    const [theme, setTheme] = useState<Theme>('dark')
+    const [initialized, setInitialized] = useState(false)
 
-    // Keep html[data-theme] and localStorage in sync whenever theme changes
     useEffect(() => {
+        try {
+            const stored = localStorage.getItem('hw-theme')
+            if (stored === 'light' || stored === 'dark') {
+                setTheme(stored)
+            } else {
+                setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            }
+        } catch {
+            setTheme('dark')
+        }
+        setInitialized(true)
+    }, [])
+
+    // Keep html[data-theme] and localStorage in sync after the saved theme loads.
+    useEffect(() => {
+        if (!initialized) return
         document.documentElement.setAttribute('data-theme', theme)
         try { localStorage.setItem('hw-theme', theme) } catch { }
-    }, [theme])
+    }, [theme, initialized])
 
     const toggle = useCallback(() => {
         setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
