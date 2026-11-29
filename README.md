@@ -61,7 +61,7 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         Browser (Next.js 14)                    │
+│                         Browser (Next.js 16)                    │
 │                                                                  │
 │  ┌──────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
 │  │  Public  │  │  Candidate   │  │        Company           │  │
@@ -111,7 +111,8 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16.4.6 (App Router) |
+| UI library | React 19.3.1 |
 | Language | TypeScript 5 |
 | Styling | Inline CSS (custom dark design system) |
 | Auth | Supabase Auth (email + password) |
@@ -242,7 +243,7 @@ Real-time direct messaging between candidates and companies.
 ## Local Setup
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20.9+
 - A [Supabase](https://supabase.com) project (free tier works)
 - An [OpenRouter](https://openrouter.ai) API key (free credits available)
 
@@ -363,4 +364,3 @@ hirewise/
 ## License
 
 MIT
-
