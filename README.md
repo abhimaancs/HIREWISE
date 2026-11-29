@@ -262,6 +262,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | App | Supabase anon/publishable key; safe for browser use with RLS enabled |
 | `OPENROUTER_API_KEY` | AI features | OpenRouter key for matching, applicant ranking, and cover-letter generation. Job matching has a deterministic fallback; other AI actions need the provider. |
 | `GOOGLE_AI_KEY` | Resume autofill | Google AI API key; resume text is sent only after the user opts into autofill. |
+| `GEMINI_MODEL` | Optional | Resume parsing model override; defaults to `gemini-3.8-flash`. |
 
 The app does not need a Supabase service-role key in local or browser configuration. Never expose a service-role/secret key through a `NEXT_PUBLIC_*` variable.
 
