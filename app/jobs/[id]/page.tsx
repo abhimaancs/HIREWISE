@@ -6,7 +6,7 @@ import Navbar from '@/components/layout/Navbar'
 import { Job, CandidateProfile, CompanyInfo } from '@/types'
 import {
     Loader2, ArrowLeft, MapPin, Briefcase, DollarSign,
-    Calendar, CheckCircle, X, Zap, Users
+    Calendar, CheckCircle, X, Zap, Users, FileText, Copy
 } from 'lucide-react'
 
 // Score chip following design system spec
@@ -54,6 +54,10 @@ export default function JobDetailPage() {
     const [applying, setApplying] = useState(false)
     const [withdrawing, setWithdrawing] = useState(false)
     const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+    const [generatingCoverLetter, setGeneratingCoverLetter] = useState(false)
+    const [coverLetter, setCoverLetter] = useState<string | null>(null)
+    const [coverLetterError, setCoverLetterError] = useState<string | null>(null)
+    const [coverLetterCopied, setCoverLetterCopied] = useState(false)
 
     useEffect(() => {
         if (jobId) load()
@@ -98,10 +102,8 @@ export default function JobDetailPage() {
     const fetchMatch = async (candidate: CandidateProfile, jobData: Job) => {
         setLoadingMatch(true)
         try {
-            const res = await fetch('/api/match-jobs', {
+            const res = await fetch(`/api/match-jobs?job_id=${encodeURIComponent(jobData.id)}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ candidate, jobs: [jobData] })
             })
             const { matches } = await res.json()
             if (matches?.[0]) {
@@ -149,6 +151,41 @@ export default function JobDetailPage() {
             alert('Failed to withdraw: ' + (err?.message || 'Please try again'))
         } finally {
             setWithdrawing(false)
+        }
+    }
+
+    const handleGenerateCoverLetter = async () => {
+        if (!job) return
+        setGeneratingCoverLetter(true)
+        setCoverLetterError(null)
+        setCoverLetterCopied(false)
+        try {
+            const response = await fetch('/api/cover-letter', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ job_id: job.id }),
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(data?.error || 'Could not generate a cover letter')
+            if (typeof data?.coverLetter !== 'string' || !data.coverLetter.trim()) {
+                throw new Error('The AI returned an empty cover letter. Please try again.')
+            }
+            setCoverLetter(data.coverLetter.trim())
+        } catch (error) {
+            setCoverLetterError(error instanceof Error ? error.message : 'Could not generate a cover letter')
+        } finally {
+            setGeneratingCoverLetter(false)
+        }
+    }
+
+    const handleCopyCoverLetter = async () => {
+        if (!coverLetter) return
+        try {
+            await navigator.clipboard.writeText(coverLetter)
+            setCoverLetterCopied(true)
+            window.setTimeout(() => setCoverLetterCopied(false), 1_500)
+        } catch {
+            setCoverLetterError('Could not access the clipboard. Select the letter text to copy it.')
         }
     }
 
@@ -308,6 +345,46 @@ export default function JobDetailPage() {
                             {matchedSkills.length > 0 && (
                                 <div style={{ marginTop: 10, fontSize: 12, color: 'var(--success)' }}>
                                     ✓ You match {matchedSkills.length} of {job.required_skills?.length} required skills
+                                </div>
+                            )}
+                        </div>
+
+                        {/* AI cover letter card */}
+                        <div style={{ ...card, padding: '1.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
+                                <FileText size={15} color="var(--accent)" />
+                                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>AI Cover Letter</div>
+                            </div>
+                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 10px' }}>
+                                Draft a letter from your profile and this role. Your name, skills, experience, education, profile summary, and job details are sent to the AI provider. Review the draft before using it.
+                            </p>
+                            <button
+                                onClick={handleGenerateCoverLetter}
+                                disabled={generatingCoverLetter}
+                                style={{ padding: '9px 13px', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: generatingCoverLetter ? 'not-allowed' : 'pointer', fontFamily: 'Inter,sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6, opacity: generatingCoverLetter ? 0.7 : 1 }}
+                            >
+                                {generatingCoverLetter
+                                    ? <><Loader2 size={13} style={{ animation: 'spin 600ms linear infinite' }} />Generating…</>
+                                    : <><FileText size={13} />{coverLetter ? 'Regenerate letter' : 'Generate letter'}</>}
+                            </button>
+                            {coverLetterError && (
+                                <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', margin: '9px 0 0' }}>{coverLetterError}</p>
+                            )}
+                            {coverLetter && (
+                                <div style={{ marginTop: 12 }}>
+                                    <textarea
+                                        aria-label="Generated cover letter draft"
+                                        readOnly
+                                        value={coverLetter}
+                                        rows={10}
+                                        style={{ width: '100%', resize: 'vertical', boxSizing: 'border-box', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: 12, lineHeight: 1.65, padding: 10, fontFamily: 'Inter,sans-serif' }}
+                                    />
+                                    <button
+                                        onClick={handleCopyCoverLetter}
+                                        style={{ marginTop: 8, padding: '8px 12px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter,sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                    >
+                                        <Copy size={12} />{coverLetterCopied ? 'Copied' : 'Copy letter'}
+                                    </button>
                                 </div>
                             )}
                         </div>
