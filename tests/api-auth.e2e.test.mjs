@@ -100,6 +100,16 @@ it('renders the login and signup screens', async () => {
   assert.match(await signup.text(), /Create your account/)
 })
 
+it('renders the password recovery screens', async () => {
+  const forgotPassword = await fetch(`${baseUrl}/forgot-password`)
+  assert.equal(forgotPassword.status, 200)
+  assert.match(await forgotPassword.text(), /Reset your password/)
+
+  const resetPassword = await fetch(`${baseUrl}/reset-password`)
+  assert.equal(resetPassword.status, 200)
+  assert.match(await resetPassword.text(), /Choose a new password/)
+})
+
 for (const route of protectedRoutes) {
   it(`rejects unauthenticated requests to ${route}`, async () => {
     const response = await fetch(`${baseUrl}${route}`, {
@@ -112,4 +122,3 @@ for (const route of protectedRoutes) {
     assert.deepEqual(await response.json(), { error: 'Unauthorized' })
   })
 }
-

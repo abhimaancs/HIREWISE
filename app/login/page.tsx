@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { Loader2, ArrowRight, Zap, Shield, Users } from 'lucide-react'
 
@@ -54,7 +55,7 @@ export default function LoginPage() {
           {/* Logo */}
           <div style={{ position: 'relative', zIndex: 1 }}>
             <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-              <img src="/logo.png" alt="HireWise" style={{ width: 38, height: 38, objectFit: 'contain' }} />
+              <Image src="/logo.png" alt="HireWise" width={38} height={38} priority style={{ width: 38, height: 38, objectFit: 'contain' }} />
               <span style={{ fontSize: 22, fontWeight: 800, color: '#ffffff', letterSpacing: '-0.5px' }}>HireWise</span>
             </Link>
           </div>
@@ -132,6 +133,11 @@ export default function LoginPage() {
                   onKeyDown={e => e.key === 'Enter' && handleLogin()}
                   style={{ fontSize: 15, padding: '12px 14px' }}
                 />
+                <div style={{ textAlign: 'right', marginTop: 8 }}>
+                  <Link href="/forgot-password" style={{ color: 'var(--accent)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
+                    Forgot password?
+                  </Link>
+                </div>
               </div>
 
               {error && (
@@ -173,4 +179,3 @@ export default function LoginPage() {
     </>
   )
 }
-

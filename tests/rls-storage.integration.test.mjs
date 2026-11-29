@@ -28,7 +28,7 @@ async function requireNoError(label, error) {
   if (error) throw new Error(`${label}: ${error.message}`)
 }
 
-test('authenticated RLS protects candidate profiles and resume downloads', {
+test('RLS restricts app data and resume files to authorized users', {
   skip: missingSettings.length
     ? `Set test-project secrets to run: ${missingSettings.join(', ')}`
     : false,
@@ -49,6 +49,10 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
   const uploadedObjects = []
   const testUsers = {}
   let jobId
+  let inactiveJobId
+  let applicationId
+  let conversationId
+  const createdJobIds = []
   let testFailure
   const cleanupFailures = []
 
@@ -120,11 +124,15 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
     testUsers.candidate = await createTestUser('candidate')
     testUsers.company = await createTestUser('company')
     testUsers.stranger = await createTestUser('stranger')
+    testUsers.otherCompany = await createTestUser('other-company')
+    testUsers.anonymous = { client: makeClient(projectUrl, publishableKey) }
 
     for (const [role, user] of Object.entries(testUsers)) {
+      const isCompany = role === 'company' || role === 'otherCompany'
+      if (!user.id) continue
       await seedRow('profiles', {
         id: user.id,
-        role: role === 'company' ? 'company' : 'candidate',
+        role: isCompany ? 'company' : 'candidate',
         name: `Synthetic ${role}`,
         email: user.email,
       }, `Create ${role} profile`)
@@ -133,6 +141,7 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
     await seedRow('candidate_profiles', { id: testUsers.candidate.id, bio: 'Synthetic RLS test profile' }, 'Create candidate profile')
     await seedRow('candidate_profiles', { id: testUsers.stranger.id, bio: 'Synthetic RLS test profile' }, 'Create stranger profile')
     await seedRow('company_profiles', { id: testUsers.company.id, company_name: 'Synthetic RLS test company' }, 'Create company profile')
+    await seedRow('company_profiles', { id: testUsers.otherCompany.id, company_name: 'Synthetic unrelated company' }, 'Create unrelated company profile')
 
     const { data: job, error: jobError } = await admin.from('jobs').insert({
       company_id: testUsers.company.id,
@@ -143,12 +152,26 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
     }).select('id').single()
     await requireNoError('Create test job', jobError)
     jobId = job.id
+    createdJobIds.push(jobId)
 
-    await seedRow('applications', {
+    const { data: inactiveJob, error: inactiveJobError } = await admin.from('jobs').insert({
+      company_id: testUsers.company.id,
+      title: 'Synthetic inactive RLS test job',
+      description: 'Temporary inactive job used only by the isolated integration test.',
+      location: 'Remote',
+      is_active: false,
+    }).select('id').single()
+    await requireNoError('Create inactive test job', inactiveJobError)
+    inactiveJobId = inactiveJob.id
+    createdJobIds.push(inactiveJobId)
+
+    const { data: application, error: applicationError } = await admin.from('applications').insert({
       candidate_id: testUsers.candidate.id,
       job_id: jobId,
       status: 'applied',
-    }, 'Create candidate application')
+    }).select('id').single()
+    await requireNoError('Create candidate application', applicationError)
+    applicationId = application.id
 
     await t.test('candidate and company profile reads follow application ownership', async () => {
       await signInAndRead(testUsers.candidate.client, 'candidate_profiles', testUsers.candidate.id, true, 'Candidate can read own profile')
@@ -158,12 +181,89 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
       await signInAndRead(testUsers.stranger.client, 'candidate_profiles', testUsers.candidate.id, false, 'Unrelated candidate cannot read the applicant profile')
     })
 
+    await t.test('profiles, company details, jobs, and applications respect their access rules', async () => {
+      await signInAndRead(testUsers.candidate.client, 'profiles', testUsers.candidate.id, true, 'Candidate can read own identity profile')
+      await signInAndRead(testUsers.candidate.client, 'profiles', testUsers.company.id, true, 'Candidate can read the hiring company profile')
+      await signInAndRead(testUsers.company.client, 'profiles', testUsers.candidate.id, true, 'Hiring company can read its applicant profile')
+      await signInAndRead(testUsers.company.client, 'profiles', testUsers.stranger.id, false, 'Hiring company cannot read an unrelated candidate profile')
+      await signInAndRead(testUsers.otherCompany.client, 'profiles', testUsers.candidate.id, false, 'Unrelated company cannot read the applicant profile')
+      await signInAndRead(testUsers.stranger.client, 'profiles', testUsers.candidate.id, false, 'Unrelated candidate cannot read another candidate profile')
+
+      await signInAndRead(testUsers.company.client, 'company_profiles', testUsers.company.id, true, 'Company can read own company details')
+      await signInAndRead(testUsers.candidate.client, 'company_profiles', testUsers.company.id, true, 'Candidate can read details for a company with an active job')
+      await signInAndRead(testUsers.otherCompany.client, 'company_profiles', testUsers.company.id, false, 'Unrelated company cannot read private company profile details')
+      await signInAndRead(testUsers.anonymous.client, 'company_profiles', testUsers.company.id, false, 'Anonymous visitor cannot read private company profile details')
+
+      await signInAndRead(testUsers.anonymous.client, 'jobs', jobId, true, 'Anonymous visitor can read an active job')
+      await signInAndRead(testUsers.anonymous.client, 'jobs', inactiveJobId, false, 'Anonymous visitor cannot read an inactive job')
+      await signInAndRead(testUsers.candidate.client, 'jobs', jobId, true, 'Candidate can read an active job')
+      await signInAndRead(testUsers.company.client, 'jobs', inactiveJobId, true, 'Company can read its own inactive job')
+      await signInAndRead(testUsers.stranger.client, 'jobs', inactiveJobId, false, 'Unrelated candidate cannot read an inactive job')
+      await signInAndRead(testUsers.otherCompany.client, 'jobs', inactiveJobId, false, 'Unrelated company cannot read another company inactive job')
+
+      await signInAndRead(testUsers.candidate.client, 'applications', applicationId, true, 'Candidate can read own application')
+      await signInAndRead(testUsers.company.client, 'applications', applicationId, true, 'Hiring company can read application for its job')
+      await signInAndRead(testUsers.otherCompany.client, 'applications', applicationId, false, 'Unrelated company cannot read the application')
+      await signInAndRead(testUsers.stranger.client, 'applications', applicationId, false, 'Unrelated candidate cannot read the application')
+      await signInAndRead(testUsers.anonymous.client, 'applications', applicationId, false, 'Anonymous visitor cannot read applications')
+    })
+
+    await t.test('conversations and messages are limited to participants', async () => {
+      const { data: conversation, error: conversationError } = await testUsers.candidate.client
+        .from('conversations')
+        .insert({
+          candidate_id: testUsers.candidate.id,
+          company_id: testUsers.company.id,
+          job_id: jobId,
+        })
+        .select('id')
+        .single()
+      await requireNoError('Applicant starts conversation with hiring company', conversationError)
+      assert.ok(conversation?.id, 'Supabase did not return the test conversation')
+      conversationId = conversation.id
+
+      await signInAndRead(testUsers.candidate.client, 'conversations', conversationId, true, 'Candidate can read own conversation')
+      await signInAndRead(testUsers.company.client, 'conversations', conversationId, true, 'Hiring company can read its conversation')
+      await signInAndRead(testUsers.stranger.client, 'conversations', conversationId, false, 'Unrelated candidate cannot read the conversation')
+
+      const { error: unauthorizedConversationError } = await testUsers.stranger.client
+        .from('conversations')
+        .insert({ candidate_id: testUsers.stranger.id, company_id: testUsers.company.id, job_id: jobId })
+      assert.ok(unauthorizedConversationError, 'Candidate without an application started a conversation')
+
+      async function sendMessage(user, content, label) {
+        const { data, error } = await user.client.from('messages').insert({
+          conversation_id: conversationId,
+          sender_id: user.id,
+          content,
+        }).select('id').single()
+        await requireNoError(label, error)
+        assert.ok(data?.id, `${label}: Supabase did not return the new message`)
+        return data.id
+      }
+
+      const candidateMessageId = await sendMessage(testUsers.candidate, 'Synthetic candidate message', 'Candidate sends message')
+      const companyMessageId = await sendMessage(testUsers.company, 'Synthetic company reply', 'Company sends message')
+
+      await signInAndRead(testUsers.candidate.client, 'messages', companyMessageId, true, 'Candidate can read conversation messages')
+      await signInAndRead(testUsers.company.client, 'messages', candidateMessageId, true, 'Company can read conversation messages')
+      await signInAndRead(testUsers.stranger.client, 'messages', candidateMessageId, false, 'Unrelated candidate cannot read conversation messages')
+
+      const { error: unauthorizedMessageError } = await testUsers.stranger.client.from('messages').insert({
+        conversation_id: conversationId,
+        sender_id: testUsers.stranger.id,
+        content: 'This message must be rejected by RLS.',
+      })
+      assert.ok(unauthorizedMessageError, 'Unrelated candidate sent a conversation message')
+    })
+
     const candidateResume = await uploadResume(testUsers.candidate, 'Candidate can upload own resume')
     const strangerResume = await uploadResume(testUsers.stranger, 'Stranger can upload own resume')
 
     await t.test('resume downloads are limited to the owner and the hiring company', async () => {
       await assertDownload(testUsers.candidate.client, candidateResume, true, 'Candidate can download own resume')
       await assertDownload(testUsers.company.client, candidateResume, true, 'Hiring company can download applicant resume')
+      await assertDownload(testUsers.otherCompany.client, candidateResume, false, 'Unrelated company cannot download applicant resume')
       await assertDownload(testUsers.stranger.client, candidateResume, false, 'Unrelated candidate cannot download applicant resume')
       await assertDownload(testUsers.company.client, strangerResume, false, 'Hiring company cannot download a non-applicant resume')
     })
@@ -174,9 +274,14 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
       await cleanupStep('Remove test resumes through Storage API', () => admin.storage.from('resumes').remove(uploadedObjects))
     }
 
-    if (jobId) {
-      await cleanupStep('Remove test applications', () => admin.from('applications').delete().eq('job_id', jobId))
-      await cleanupStep('Remove test job', () => admin.from('jobs').delete().eq('id', jobId))
+    if (conversationId) {
+      await cleanupStep('Remove test messages', () => admin.from('messages').delete().eq('conversation_id', conversationId))
+      await cleanupStep('Remove test conversation', () => admin.from('conversations').delete().eq('id', conversationId))
+    }
+
+    if (createdJobIds.length) {
+      await cleanupStep('Remove test applications', () => admin.from('applications').delete().in('job_id', createdJobIds))
+      await cleanupStep('Remove test jobs', () => admin.from('jobs').delete().in('id', createdJobIds))
     }
 
     if (createdUserIds.length) {
@@ -195,4 +300,3 @@ test('authenticated RLS protects candidate profiles and resume downloads', {
   if (testFailure) throw testFailure
   if (cleanupFailures.length) throw new AggregateError(cleanupFailures.map(message => new Error(message)), 'RLS test cleanup failed')
 })
-
