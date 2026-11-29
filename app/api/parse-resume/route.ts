@@ -12,6 +12,10 @@ export async function POST(req: NextRequest) {
         if (!isValidResumeText(resumeText)) {
             return NextResponse.json({ error: 'No resume text provided' }, { status: 400 })
         }
+        const googleAiKey = process.env.GOOGLE_AI_KEY
+        if (!googleAiKey) {
+            return NextResponse.json({ error: 'Resume parsing is not configured' }, { status: 503 })
+        }
         const rateLimitResponse = await enforceAiRateLimit(auth.supabase, 'parse-resume')
         if (rateLimitResponse) return rateLimitResponse
 
@@ -33,11 +37,15 @@ Return this exact JSON structure:
   "location": "city, country"
 }`
 
+        const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash'
         const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GOOGLE_AI_KEY}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': googleAiKey,
+                },
                 signal: AbortSignal.timeout(20_000),
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
@@ -60,3 +68,4 @@ Return this exact JSON structure:
         return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Failed to parse resume' }, { status: timedOut ? 504 : 502 })
     }
 }
+
