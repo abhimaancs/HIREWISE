@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import Navbar from '@/components/layout/Navbar'
 import { EnrichedApplication, ApplicationStatus, StatusConfig } from '@/types'
@@ -145,11 +146,9 @@ export default function ApplicationsPage() {
               {filter === 'all' ? 'Start applying to jobs to track them here' : `You have no ${filter} applications`}
             </p>
             {filter === 'all' && (
-              <a href="/jobs" style={{ textDecoration: 'none' }}>
-                <button style={{ padding: '9px 20px', background: 'var(--accent)', border: 'none', borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  Browse jobs →
-                </button>
-              </a>
+              <Link href="/jobs" style={{ textDecoration: 'none', padding: '9px 20px', background: 'var(--accent)', borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center' }}>
+                Browse jobs →
+              </Link>
             )}
           </div>
         ) : (

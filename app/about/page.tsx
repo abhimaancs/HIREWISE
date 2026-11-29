@@ -86,7 +86,7 @@ export default function AboutPage() {
           <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>HireWise is a full-stack web application built with modern, production-grade tools.</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {[
-              ['Next.js 14', 'var(--text-primary)'],
+              ['Next.js 16', 'var(--text-primary)'],
               ['Supabase', 'var(--success)'],
               ['OpenRouter AI', 'var(--accent)'],
               ['TypeScript', '#3b82f6'],

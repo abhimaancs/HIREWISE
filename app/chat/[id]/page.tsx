@@ -1,11 +1,13 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
+import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Navbar from '@/components/layout/Navbar'
 import { Message, Profile } from '@/types'
 import { Send, Loader2, ArrowLeft } from 'lucide-react'
 
-export default function ChatPage({ params }: { params: { id: string } }) {
+export default function ChatPage() {
+  const params = useParams<{ id: string }>()
   const supabase = createClient()
   const [messages, setMessages] = useState<Message[]>([])
   const [otherUser, setOtherUser] = useState<Profile | null>(null)

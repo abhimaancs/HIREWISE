@@ -1,6 +1,6 @@
 # HireWise — AI-Powered Job Matching Platform
 
-> A full-stack hiring platform that uses LLM-based semantic matching to connect candidates with the right roles — and give companies ranked, scored applicants automatically.
+> An AI-assisted hiring platform that helps candidates discover relevant roles and helps companies review applicants with explainable, job-related scores.
 
 **Live Demo → [hirewise-henna.vercel.app](https://hirewise-henna.vercel.app)**
 
@@ -13,7 +13,6 @@
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Database Schema](#database-schema)
-- [Screenshots](#screenshots)
 - [Demo Flow](#demo-flow)
 - [Local Setup](#local-setup)
 - [Environment Variables](#environment-variables)
@@ -25,7 +24,7 @@
 
 HireWise is a two-sided hiring platform built for the Indian internship and early-career market. Candidates build a structured profile, upload their resume, and get AI-generated match scores against every active job. Companies post roles and receive a ranked list of candidates scored by the same AI.
 
-The matching engine calls a Mistral-7B model via OpenRouter, scores profiles against job requirements on a 0–100 scale, and returns a plain-language reason for each match. If the LLM call fails, a deterministic skill-overlap fallback ensures the app never returns an empty result.
+The app uses Mistral through OpenRouter for job matching, applicant ranking, and cover-letter drafts. Match scores are advisory. Job and applicant matching falls back to deterministic skill overlap when the model is unavailable or returns unusable output.
 
 ---
 
@@ -33,7 +32,7 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
 
 ### For Candidates
 - **Profile builder** — name, skills (tag input), experience, college, bio, location
-- **PDF resume upload** — stored in Supabase Storage, publicly linked for companies to view
+- **PDF resume upload** — stored in a private Supabase Storage bucket; access uses short-lived signed URLs
 - **AI match scores** — every job card shows a 0–100% match with a one-line reason
 - **Job detail page** — full description, required skills with matched skills highlighted green, sticky apply sidebar
 - **One-click apply / withdraw** — with inline confirmation before withdrawal
@@ -61,7 +60,7 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         Browser (Next.js 14)                    │
+│                    Browser (Next.js 16 + React 19)              │
 │                                                                  │
 │  ┌──────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
 │  │  Public  │  │  Candidate   │  │        Company           │  │
@@ -97,21 +96,19 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
   └───────────────┘
 ```
 
-**Data flow for AI matching:**
-1. Candidate's profile (skills, experience, bio) + job list sent to `/api/match-jobs`
-2. Route builds a structured prompt and calls `mistralai/mistral-7b-instruct` via OpenRouter
-3. Model returns a JSON array of `{ job_id, match_score, match_reason }`
-4. If the model response is invalid JSON, a regex extractor attempts recovery
-5. If extraction fails, a deterministic skill-overlap scorer runs as final fallback
-6. Sorted results returned to the client and rendered on job cards
-
----
+**AI data handling:**
+- Job matching sends the candidate’s skills and experience, plus active job fields, to OpenRouter. Candidate identity and school are excluded.
+- Applicant ranking sends job requirements and candidate skills and experience with temporary references. Names, schools, and candidate IDs are excluded from the model prompt.
+- Cover-letter generation sends the candidate’s name, skills, experience, college, and bio plus job details to OpenRouter. The result is a draft for the candidate to review.
+- Resume autofill is optional. Only after the candidate enables it, extracted resume text is sent to Google AI; the uploaded PDF remains in private storage.
+- AI scores and text are suggestions. Hiring decisions and profile edits remain with people.
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16.4.6 (App Router) |
+| UI library | React 19.3.1 |
 | Language | TypeScript 5 |
 | Styling | Inline CSS (custom dark design system) |
 | Auth | Supabase Auth (email + password) |
@@ -126,10 +123,10 @@ The matching engine calls a Mistral-7B model via OpenRouter, scores profiles aga
 
 ## Database Schema
 
-All tables have Row Level Security enabled. Policies are documented in `/migrations/`.
+The live databases use Row Level Security. The SQL file at the repository root is a deprecated historical snapshot and must not be executed. The checked-in SQL files are incremental changes, and the production and E2E migration histories currently differ; see [database migration status](docs/database-migrations.md) before applying SQL.
 
 ### `profiles`
-Core identity table created by Supabase Auth trigger.
+Stores application identity and role data; `id` references the matching Supabase Auth user.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -150,7 +147,7 @@ Extended profile for candidates. Drives AI matching.
 | `college` | `text` | University name |
 | `bio` | `text` | Short bio |
 | `location` | `text` | City / remote |
-| `resume_url` | `text` | Public URL from Supabase Storage |
+| `resume_url` | `text` | Private Storage object path; the app creates short-lived signed URLs for authorized viewing |
 
 ### `jobs`
 Job postings created by companies.
@@ -194,30 +191,6 @@ Real-time direct messaging between candidates and companies.
 
 ---
 
-## Screenshots
-
-> Replace these placeholders with actual screenshots.
-
-### Landing Page
-![Landing Page](docs/screenshots/landing.png)
-
-### Candidate — AI Job Matches
-![Jobs Page](docs/screenshots/jobs.png)
-
-### Job Detail with Match Score
-![Job Detail](docs/screenshots/job-detail.png)
-
-### Application Tracker
-![Applications](docs/screenshots/applications.png)
-
-### Company — Candidate Rankings
-![Company Candidates](docs/screenshots/company-candidates.png)
-
-### Candidate Profile Builder
-![Profile](docs/screenshots/profile.png)
-
----
-
 ## Demo Flow
 
 ### As a Candidate
@@ -242,16 +215,17 @@ Real-time direct messaging between candidates and companies.
 ## Local Setup
 
 ### Prerequisites
-- Node.js 18+
-- A [Supabase](https://supabase.com) project (free tier works)
-- An [OpenRouter](https://openrouter.ai) API key (free credits available)
+- Node.js 20.9 or newer
+- A [Supabase](https://supabase.com) project
+- An [OpenRouter](https://openrouter.ai) API key for AI matching, applicant ranking, and cover letters
+- A Google AI API key for optional resume autofill
 
 ### 1. Clone and install
 
 ```bash
 git clone https://github.com/abhimaancs/hirewise.git
 cd hirewise
-npm install
+npm ci
 ```
 
 ### 2. Set up environment variables
@@ -262,27 +236,13 @@ cp .env.local.example .env.local
 
 Fill in your values — see [Environment Variables](#environment-variables) below.
 
-### 3. Set up the database
+### 3. Database setup status
 
-Run the following in your Supabase project's **SQL Editor** (Dashboard → SQL Editor):
-
-```sql
--- 1. Core tables (profiles, jobs, candidate_profiles, conversations, messages)
---    These are created by Supabase Auth + your initial schema setup.
-
--- 2. Applications table + RLS policies
--- Copy and run: migrations/add_applications_table.sql
-
--- 3. Withdraw policy
--- Copy and run: migrations/add_withdraw_policy.sql
-```
+A new Supabase project is not yet bootstrapped from a complete, reproducible migration chain. The root `migrations/` directory contains incremental SQL, not the full initial schema, and production and E2E migration ledgers differ. Do not run `supabase-schema.sql` or replay the root migration files against a hosted project. Read [database migration status](docs/database-migrations.md) before making database changes. Resolving this drift is a remaining release-readiness task.
 
 ### 4. Set up Supabase Storage
 
-In your Supabase Dashboard → **Storage**:
-1. Create a new bucket named `resumes`
-2. Keep it **Private** and restrict uploads to PDF files up to 10 MB
-3. Apply the storage policies in `migrations/2026_11_28_secure_resume_storage.sql`:
+The production and E2E projects already have the private `resumes` bucket and its policies. For another project, wait for the canonical baseline migration before creating the bucket or applying storage policies manually.
 
 ### 5. Run the dev server
 
@@ -296,15 +256,17 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Environment Variables
 
-| Variable | Required | Description |
+| Variable | Required for | Description |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | ✅ | Your Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase anon/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Optional | Service role key (not currently used in routes) |
-| `OPENROUTER_API_KEY` | ✅ | OpenRouter key for Mistral-7B matching. Without this, AI matching silently falls back to skill-overlap scoring. |
+| `NEXT_PUBLIC_SUPABASE_URL` | App | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | App | Supabase anon/publishable key; safe for browser use with RLS enabled |
+| `OPENROUTER_API_KEY` | AI features | OpenRouter key for matching, applicant ranking, and cover-letter generation. Job matching has a deterministic fallback; other AI actions need the provider. |
+| `GOOGLE_AI_KEY` | Resume autofill | Google AI API key; resume text is sent only after the user opts into autofill. |
+| `GEMINI_MODEL` | Optional | Resume parsing model override; defaults to `gemini-3.8-flash`. |
 
-Get Supabase keys: Dashboard → Settings → API
-Get OpenRouter key: [openrouter.ai/keys](https://openrouter.ai/keys)
+The app does not need a Supabase service-role key in local or browser configuration. Never expose a service-role/secret key through a `NEXT_PUBLIC_*` variable.
+
+Get Supabase keys from Dashboard → Settings → API. Get an OpenRouter key at [openrouter.ai/keys](https://openrouter.ai/keys). Get a Google AI API key in [Google AI Studio](https://aistudio.google.com/apikey).
 
 ### Optional authenticated RLS integration tests
 
@@ -346,15 +308,18 @@ hirewise/
 │   └── api/
 │       ├── match-jobs/           # LLM scoring: candidate ↔ jobs
 │       ├── match-candidates/     # LLM scoring: job ↔ candidates
-│       └── cover-letter/         # LLM cover letter generation
+│       ├── cover-letter/         # LLM cover letter generation
+│       └── parse-resume/         # Optional, consent-based Google AI parsing
 ├── components/
 │   └── layout/
 │       └── Navbar.tsx            # Responsive nav with active route highlighting
 ├── lib/
 │   └── supabase.ts               # Supabase browser client
-├── migrations/
-│   ├── add_applications_table.sql
-│   └── add_withdraw_policy.sql
+├── migrations/                  # Incremental SQL; see the migration status doc
+├── docs/
+│   └── database-migrations.md    # Hosted ledger comparison and setup status
+├── supabase-schema.sql           # Deprecated warning only; do not execute
+├── tests/                        # Unit and authenticated integration tests
 └── types/                        # Shared TypeScript interfaces
 ```
 
@@ -363,4 +328,3 @@ hirewise/
 ## License
 
 MIT
-
