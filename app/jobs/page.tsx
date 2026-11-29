@@ -75,9 +75,8 @@ export default function JobsPage() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { window.location.href = '/login'; return }
       setUserId(session.user.id)
-      const { data: p } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
-      const { data: c } = await supabase.from('candidate_profiles').select('*').eq('id', session.user.id).maybeSingle()
-      const candidate = { ...(p ?? {}), ...(c ?? {}) } as CandidateProfile
+      const { data: c } = await supabase.from('candidate_profiles').select('skills').eq('id', session.user.id).maybeSingle()
+      const candidate = (c ?? {}) as CandidateProfile
       setProfile(candidate)
       const { data: apps } = await supabase.from('applications').select('job_id, status').eq('candidate_id', session.user.id)
       if (apps) {
@@ -85,10 +84,8 @@ export default function JobsPage() {
         apps.forEach((a: any) => { map[a.job_id] = a.status })
         setJobStatuses(map)
       }
-      const { data: jobs } = await supabase.from('jobs').select('*').eq('is_active', true).limit(20)
-      if (!jobs?.length) { setLoading(false); return }
       setMatching(true)
-      const res = await fetch('/api/match-jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candidate, jobs }) })
+      const res = await fetch('/api/match-jobs', { method: 'POST' })
       const { matches: m } = await res.json()
       setMatches(m || [])
     } catch (err) { console.error(err) }
@@ -291,3 +288,4 @@ export default function JobsPage() {
     </>
   )
 }
+
