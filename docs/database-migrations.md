@@ -24,7 +24,7 @@ The production migration ledger has 7 entries; E2E has 9. Their histories are no
 | `20261128201219` | `secure_message_write_limits` |
 | `20261128201932` | `add_foreign_key_query_indexes` |
 | `20261129055106` | `optimize_rls_policy_initplans` |
-| `20261129060010` | `consolidate_select_policies` |
+| `20261129060010` | `consolidate_select_rls_policies` |
 
 | E2E version | Name |
 |---|---|
@@ -36,7 +36,7 @@ The production migration ledger has 7 entries; E2E has 9. Their histories are no
 | `20261128165203` | `hirewise_resumes_bucket` |
 | `20261128165327` | `2026_11_28_secure_resume_storage` |
 | `20261128165340` | `2026_11_28_rate_limit_ai_routes` |
-| `20261129055653` | `consolidate_select_policies` |
+| `20261129055653` | `consolidate_select_rls_policies` |
 
 ## Verified schema differences
 
