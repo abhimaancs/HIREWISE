@@ -46,3 +46,19 @@ The root `supabase-schema.sql` is retained only as a warning for old links. It c
 4. Apply the canonical chain to the isolated E2E project and confirm authenticated RLS and Storage behavior before changing production.
 
 Until then, a fresh Supabase project cannot be set up safely from this repository alone. Treat the migration chain as a release-readiness blocker, not a completed setup.
+
+
+## Live schema parity check
+
+Read-only checks against the connected projects on 2026-11-29 found:
+
+- Both projects have the same seven public application tables, and Row Level Security is enabled on all seven.
+- The authenticated RLS and resume-access integration suite passed all 5 checks in CI run 61 against the E2E project. This confirms those tested access paths, but it does not make the two migration histories interchangeable.
+- Production has a messages.content check requiring 1–4,000 characters. E2E has no check constraint on that column, so empty or oversized messages can be stored there even though production rejects them.
+- Production includes later message-write-limit, foreign-key-index, and RLS planner migrations that are absent from the E2E ledger.
+
+The E2E messages.content constraint and remaining migration drift still need a reviewed forward migration. Do not replay root-level SQL files or reset either hosted database to repair this. Generate and review the canonical migration source first, apply it to a disposable/local database, and run the authenticated RLS/Storage suite before reconciling hosted migration history.
+
+## Auth and advisor notes
+
+The production Supabase security advisor reports leaked-password protection disabled. The user has confirmed this project is on the Free plan; keep this as a known plan limitation until a plan that supports the setting is available. SMTP setup is also intentionally deferred. The performance advisor reports six unused indexes; because the project has little observed activity, do not drop them without query-usage evidence.
