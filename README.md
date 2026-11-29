@@ -126,7 +126,7 @@ The app uses Mistral through OpenRouter for job matching, applicant ranking, and
 The live databases use Row Level Security. The SQL file at the repository root is a deprecated historical snapshot and must not be executed. The checked-in SQL files are incremental changes, and the production and E2E migration histories currently differ; see [database migration status](docs/database-migrations.md) before applying SQL.
 
 ### `profiles`
-Core identity table created by Supabase Auth trigger.
+Stores application identity and role data; `id` references the matching Supabase Auth user.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -315,9 +315,11 @@ hirewise/
 │       └── Navbar.tsx            # Responsive nav with active route highlighting
 ├── lib/
 │   └── supabase.ts               # Supabase browser client
-├── migrations/
-│   ├── add_applications_table.sql
-│   └── add_withdraw_policy.sql
+├── migrations/                  # Incremental SQL; see the migration status doc
+├── docs/
+│   └── database-migrations.md    # Hosted ledger comparison and setup status
+├── supabase-schema.sql           # Deprecated warning only; do not execute
+├── tests/                        # Unit and authenticated integration tests
 └── types/                        # Shared TypeScript interfaces
 ```
 
