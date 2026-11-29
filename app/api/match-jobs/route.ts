@@ -114,4 +114,3 @@ Score 0-100. Sort by score descending.`
     return NextResponse.json({ error: timedOut ? 'AI provider timed out' : 'Matching failed' }, { status: timedOut ? 504 : 502 })
   }
 }
-
