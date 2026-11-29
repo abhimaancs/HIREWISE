@@ -356,7 +356,7 @@ export default function JobDetailPage() {
                                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>AI Cover Letter</div>
                             </div>
                             <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 10px' }}>
-                                Draft a letter from your profile and this role. Your name, skills, experience, education, and job details are sent to the AI provider. Review the draft before using it.
+                                Draft a letter from your profile and this role. Your name, skills, experience, education, profile summary, and job details are sent to the AI provider. Review the draft before using it.
                             </p>
                             <button
                                 onClick={handleGenerateCoverLetter}
