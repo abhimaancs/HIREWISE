@@ -3,9 +3,8 @@ import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import { MIN_PASSWORD_LENGTH } from '@/lib/auth-constants'
 import { Loader2, ArrowRight, Briefcase, User } from 'lucide-react'
-
-const MIN_PASSWORD_LENGTH = 8
 
 function SignupForm() {
   const router = useRouter()
@@ -213,4 +212,3 @@ function SignupForm() {
 export default function SignupPage() {
   return <Suspense><SignupForm /></Suspense>
 }
-
