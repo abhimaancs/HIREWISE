@@ -80,13 +80,14 @@ Score 0-100. Sort by score descending.`
       const matched = candidate.skills.filter((skill: string) =>
         (job.required_skills || []).map((required: string) => required.toLowerCase()).includes(skill.toLowerCase())
       )
-      const score = Math.min(95, Math.max(30, Math.round((matched.length / (job.required_skills?.length || 1)) * 100)))
+      const requiredSkillCount = job.required_skills?.length || 0
+      const score = requiredSkillCount > 0 ? Math.round((matched.length / requiredSkillCount) * 100) : 0
       scores.push({
         job_id: job.id,
         match_score: score,
         match_reason: matched.length > 0
           ? `Matched ${matched.length} skills: ${matched.join(', ')}`
-          : 'Limited skill overlap with job requirements',
+          : requiredSkillCount > 0 ? 'No required skills matched the candidate profile' : 'No required skills are listed for comparison',
       })
     }
 
