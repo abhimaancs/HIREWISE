@@ -1,20 +1,26 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { enforceAiRateLimit, requireRole } from '@/lib/api-auth'
 import { isValidAiCandidate, isValidAiJob, parseMatchScores } from '@/lib/ai-validation.mjs'
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
     const auth = await requireRole('candidate')
     if (auth.response) return auth.response
+    const requestedJobId = req.nextUrl.searchParams.get('job_id')
+    if (requestedJobId !== null && (requestedJobId.length === 0 || requestedJobId.length > 128)) {
+      return NextResponse.json({ error: 'Invalid job id' }, { status: 400 })
+    }
+
+    const jobsQuery = auth.supabase.from('jobs').select('*').eq('is_active', true)
+    const jobsRequest = requestedJobId
+      ? jobsQuery.eq('id', requestedJobId).limit(1)
+      : jobsQuery.limit(20)
     const [{ data: candidateProfile, error: candidateError }, { data: jobs, error: jobsError }] = await Promise.all([
       auth.supabase.from('candidate_profiles')
         .select('skills,experience_years')
         .eq('id', auth.user!.id)
         .maybeSingle(),
-      auth.supabase.from('jobs')
-        .select('*')
-        .eq('is_active', true)
-        .limit(20),
+      jobsRequest,
     ])
     if (candidateError || jobsError) throw candidateError || jobsError
 
