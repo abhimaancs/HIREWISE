@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { Loader2, ArrowRight, Briefcase, User } from 'lucide-react'
 
+const MIN_PASSWORD_LENGTH = 8
+
 function SignupForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -16,7 +18,7 @@ function SignupForm() {
 
   const handleSubmit = async () => {
     if (!form.name || !form.email || !form.password) { setError('Please fill in all required fields'); return }
-    if (form.password.length < 6) { setError('Password must be at least 6 characters'); return }
+    if (form.password.length < MIN_PASSWORD_LENGTH) { setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`); return }
     setLoading(true); setError('')
     try {
       const { data: authData, error: authError } = await supabase.auth.signUp({ email: form.email, password: form.password })
@@ -165,7 +167,7 @@ function SignupForm() {
 
               <div>
                 <label style={lbl}>Password *</label>
-                <input className="auth-input" type="password" placeholder="Min. 6 characters" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} style={{ fontSize: 14 }} />
+                <input className="auth-input" type="password" minLength={MIN_PASSWORD_LENGTH} placeholder={`Min. ${MIN_PASSWORD_LENGTH} characters`} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} style={{ fontSize: 14 }} />
               </div>
 
               {role === 'candidate' ? (
