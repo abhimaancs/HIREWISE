@@ -14,8 +14,6 @@ export default function AboutPage() {
         .fade-up-3{animation:fadeUp .5s .3s ease both}
         .value-card{transition:border-color 200ms ease,transform 200ms ease,box-shadow 200ms ease}
         .value-card:hover{border-color:var(--accent-border)!important;transform:translateY(-3px)!important;box-shadow:var(--shadow-md)!important}
-        .back-btn{transition:color 150ms ease,border-color 150ms ease}
-        .back-btn:hover{color:var(--text-primary)!important;border-color:var(--border-strong)!important}
         .cta-btn{transition:background-color 150ms ease,transform 150ms ease,box-shadow 150ms ease}
         .cta-btn:hover{transform:translateY(-2px)!important;box-shadow:0 6px 20px rgba(13,148,136,.3)!important}
         @media(max-width:768px){.values-grid{grid-template-columns:1fr 1fr!important}.compare-grid{grid-template-columns:1fr!important}}
@@ -29,13 +27,6 @@ export default function AboutPage() {
       </div>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '2.5rem 2rem', position: 'relative', zIndex: 1 }}>
-
-        {/* Back button */}
-        <Link href="/" style={{ textDecoration: 'none' }}>
-          <button className="back-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', marginBottom: '2rem' }}>
-            ← Back
-          </button>
-        </Link>
 
         {/* Header */}
         <div className="fade-up" style={{ textAlign: 'center', marginBottom: '3.5rem' }}>

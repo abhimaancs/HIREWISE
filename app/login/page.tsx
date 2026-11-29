@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { Loader2, ArrowRight, Zap, Shield, Users } from 'lucide-react'
+import BackButton from '@/components/layout/BackButton'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -43,6 +44,7 @@ export default function LoginPage() {
         @media (max-width: 768px) { .auth-split { grid-template-columns: 1fr !important; } .auth-left { display: none !important; } }
       `}</style>
 
+      <BackButton className="hw-back-button-floating" />
       <div className="auth-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '100vh' }}>
 
         {/* ── Left panel — brand ── */}

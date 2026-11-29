@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { MIN_PASSWORD_LENGTH } from '@/lib/auth-constants'
 import { Loader2, ArrowRight, Briefcase, User } from 'lucide-react'
+import BackButton from '@/components/layout/BackButton'
 
 function SignupForm() {
   const router = useRouter()
@@ -60,6 +61,7 @@ function SignupForm() {
         @media (max-width: 768px) { .auth-split { grid-template-columns: 1fr !important; } .auth-left { display: none !important; } }
       `}</style>
 
+      <BackButton className="hw-back-button-floating" />
       <div className="auth-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '100vh' }}>
 
         {/* ── Left panel — brand ── */}

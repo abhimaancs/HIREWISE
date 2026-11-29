@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Loader2, Mail } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
+import BackButton from '@/components/layout/BackButton'
 
 export default function ForgotPasswordPage() {
   const supabase = createClient()
@@ -53,6 +54,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--bg)' }}>
+      <BackButton className="hw-back-button-floating" />
       <section style={{ width: '100%', maxWidth: 430, padding: 32, border: '1px solid var(--border)', borderRadius: 16, background: 'var(--surface-1, var(--bg))', boxShadow: '0 18px 60px rgba(0,0,0,0.08)' }}>
         <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, marginBottom: 30, color: 'var(--text-primary)', fontSize: 18, fontWeight: 800, textDecoration: 'none' }}>
           <Image src="/logo.png" alt="" width={30} height={30} priority style={{ width: 30, height: 30, objectFit: 'contain' }} />

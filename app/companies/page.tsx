@@ -33,8 +33,6 @@ export default function CompaniesPage() {
         .filter-btn:hover{border-color:var(--accent-border)!important;color:var(--accent)!important}
         .view-btn{transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
         .view-btn:hover{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
-        .back-btn{transition:color 150ms ease,border-color 150ms ease}
-        .back-btn:hover{color:var(--text-primary)!important;border-color:var(--border-strong)!important}
         @media(max-width:768px){.companies-grid{grid-template-columns:1fr 1fr!important}}
         @media(max-width:480px){.companies-grid{grid-template-columns:1fr!important}}
       `}</style>
@@ -45,13 +43,6 @@ export default function CompaniesPage() {
       </div>
 
       <div style={{maxWidth:1100,margin:'0 auto',padding:'2.5rem 2rem',position:'relative',zIndex:1}}>
-
-        {/* Back button */}
-        <Link href="/" style={{textDecoration:'none'}}>
-          <button className="back-btn" style={{display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',background:'var(--surface-1)',border:'1px solid var(--border)',borderRadius:'var(--radius-sm)',color:'var(--text-secondary)',fontSize:13,fontWeight:500,cursor:'pointer',fontFamily:'inherit',marginBottom:'2rem'}}>
-            ← Back
-          </button>
-        </Link>
 
         {/* Header */}
         <div className="fade-up" style={{textAlign:'center',marginBottom:'3rem'}}>

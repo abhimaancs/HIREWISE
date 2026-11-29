@@ -12,8 +12,8 @@ const plusJakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'HireWise — AI Job Matching',
-  description: 'Find jobs that actually match your skills. AI-powered semantic matching between candidates and companies.',
+  title: 'HireWise — Find the right fit',
+  description: 'Discover relevant jobs, explore skill-based matches, and connect with hiring teams using HireWise.',
 }
 
 // Inline script injected before any CSS — prevents flash of wrong theme.

@@ -2,6 +2,7 @@
 import { Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import BackButton from '@/components/layout/BackButton'
 
 function OnboardingContent() {
   const router = useRouter()
@@ -20,6 +21,7 @@ function OnboardingContent() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
+      <BackButton className="hw-back-button-floating" />
       <style>{`
         .onboard-step { transition: border-color 200ms ease, background-color 200ms ease; }
         .onboard-step:hover { border-color: var(--accent-border) !important; background: var(--accent-subtle) !important; }

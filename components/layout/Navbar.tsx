@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase'
 import { LogOut, User, Search, Briefcase, MessageSquare, LayoutDashboard, X, Menu, Sun, Moon } from 'lucide-react'
 import { NavLink } from '@/types'
 import { useTheme } from '@/components/ThemeProvider'
+import BackButton from '@/components/layout/BackButton'
 
 interface NavbarProps {
   userRole?: 'candidate' | 'company' | null
@@ -143,13 +144,15 @@ export default function Navbar({ userRole }: NavbarProps) {
         }}
         aria-label="Main navigation"
       >
-        {/* Logo */}
-        <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/logo.png" alt="HireWise" style={{ width: 32, height: 32, objectFit: 'contain' }} />
-          <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px' }}>
-            Hire<span style={{ color: 'var(--accent)' }}>Wise</span>
-          </span>
-        </Link>
+        <div className="hw-nav-start">
+          <BackButton className="hw-nav-back" />
+          <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <img src="/logo.png" alt="HireWise" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+            <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.3px' }}>
+              Hire<span style={{ color: 'var(--accent)' }}>Wise</span>
+            </span>
+          </Link>
+        </div>
 
         {/* Desktop nav links */}
         <div className="hw-desktop-links" style={{ alignItems: 'center', gap: '1.25rem' }}>

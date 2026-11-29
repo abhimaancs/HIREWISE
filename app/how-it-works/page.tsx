@@ -22,8 +22,6 @@ export default function HowItWorksPage() {
         .faq-item:hover{border-color:var(--accent-border)!important;background:var(--surface-1)!important}
         .cta-btn{transition:background-color 150ms ease,transform 150ms ease}
         .cta-btn:hover{transform:translateY(-2px)!important}
-        .back-btn{transition:border-color 150ms ease,color 150ms ease}
-        .back-btn:hover{color:var(--text-primary)!important;border-color:var(--accent-border)!important}
         .ai-item{animation:slideIn .4s ease both}
         .ai-item:nth-child(1){animation-delay:.1s}
         .ai-item:nth-child(2){animation-delay:.3s}
@@ -40,13 +38,6 @@ export default function HowItWorksPage() {
       </div>
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '2.5rem 2rem', position: 'relative', zIndex: 1 }}>
-
-        {/* Back button */}
-        <Link href="/" style={{ textDecoration: 'none' }}>
-          <button className="back-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', marginBottom: '2rem', boxShadow: 'var(--shadow-sm)' }}>
-            ← Back
-          </button>
-        </Link>
 
         {/* Header */}
         <div className="fade-up" style={{ textAlign: 'center', marginBottom: '4rem' }}>
