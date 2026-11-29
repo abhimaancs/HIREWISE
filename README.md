@@ -13,6 +13,7 @@
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Database Schema](#database-schema)
+- [Database Migrations](docs/database-migrations.md)
 - [Demo Flow](#demo-flow)
 - [Local Setup](#local-setup)
 - [Environment Variables](#environment-variables)
@@ -215,38 +216,47 @@ Real-time direct messaging between candidates and companies.
 ## Local Setup
 
 ### Prerequisites
+
 - Node.js 20.9 or newer
-- A [Supabase](https://supabase.com) project
+- Docker Desktop
+- [Supabase CLI](https://supabase.com/docs/guides/cli/getting-started)
 - An [OpenRouter](https://openrouter.ai) API key for AI matching, applicant ranking, and cover letters
 - A Google AI API key for optional resume autofill
 
 ### 1. Clone and install
 
-```bash
+```powershell
 git clone https://github.com/abhimaancs/hirewise.git
 cd hirewise
 npm ci
 ```
 
-### 2. Set up environment variables
+### 2. Start the local database
 
-```bash
-cp .env.local.example .env.local
+With Docker Desktop running, open a terminal in the repository:
+
+```powershell
+supabase start
+supabase status
 ```
 
-Fill in your values — see [Environment Variables](#environment-variables) below.
+On first start, Supabase applies the checked-in migrations and creates the private resume bucket. To rebuild the disposable local database later, run `supabase db reset`; this resets only the local database.
 
-### 3. Database setup status
+### 3. Configure the app
 
-A new Supabase project is not yet bootstrapped from a complete, reproducible migration chain. The root `migrations/` directory contains incremental SQL, not the full initial schema, and production and E2E migration ledgers differ. Do not run `supabase-schema.sql` or replay the root migration files against a hosted project. Read [database migration status](docs/database-migrations.md) before making database changes. Resolving this drift is a remaining release-readiness task.
+Create your local environment file:
 
-### 4. Set up Supabase Storage
+```powershell
+Copy-Item .env.local.example .env.local
+```
 
-The production and E2E projects already have the private `resumes` bucket and its policies. For another project, wait for the canonical baseline migration before creating the bucket or applying storage policies manually.
+For local development, set `NEXT_PUBLIC_SUPABASE_URL` to the `API_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the `PUBLISHABLE_KEY` shown by `supabase status`. Add AI provider keys only if you want to use those features. Do not put a Supabase secret/service-role key in `.env.local`.
 
-### 5. Run the dev server
+See [Environment Variables](#environment-variables) and the [database migration guide](docs/database-migrations.md) for details.
 
-```bash
+### 4. Run the app
+
+```powershell
 npm run dev
 ```
 
@@ -315,9 +325,10 @@ hirewise/
 │       └── Navbar.tsx            # Responsive nav with active route highlighting
 ├── lib/
 │   └── supabase.ts               # Supabase browser client
-├── migrations/                  # Incremental SQL; see the migration status doc
+├── supabase/                    # Local Supabase config and canonical migrations
+├── migrations/                  # Legacy-path note; see migrations/README.md
 ├── docs/
-│   └── database-migrations.md    # Hosted ledger comparison and setup status
+│   └── database-migrations.md    # Local migrations and hosted ledger status
 ├── supabase-schema.sql           # Deprecated warning only; do not execute
 ├── tests/                        # Unit and authenticated integration tests
 └── types/                        # Shared TypeScript interfaces

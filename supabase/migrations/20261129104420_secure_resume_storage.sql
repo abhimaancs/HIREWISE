@@ -78,3 +78,4 @@ update public.candidate_profiles
 set resume_url = regexp_replace(resume_url, '^.*?/storage/v1/object/public/resumes/', '')
 where resume_url like '%/storage/v1/object/public/resumes/%';
 
+

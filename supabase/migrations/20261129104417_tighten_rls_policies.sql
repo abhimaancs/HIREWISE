@@ -1,5 +1,5 @@
 -- Tighten row-level access for profiles, jobs, applications, and conversations.
--- Run after the core schema and existing profile/application migrations.
+-- Run after the core schema and applications table migrations.
 
 -- Keep SECURITY DEFINER helpers outside the exposed public API schema.
 create schema if not exists hirewise_private;
@@ -371,4 +371,5 @@ create policy "Applicants can start conversations with hiring companies"
         and (conversations.job_id is null or conversations.job_id = j.id)
     )
   );
+
 

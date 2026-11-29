@@ -1,18 +1,20 @@
-# Supabase migration status
+# Supabase migrations and database status
 
 Checked against the connected production and E2E projects on 2026-11-29.
 
-## Current state
+## Fresh local database
 
-The repository does not yet contain a reproducible Supabase bootstrap:
+The repository now has the standard Supabase CLI setup in `supabase/config.jsonc` and nine ordered migrations in `supabase/migrations/`. The configured PostgreSQL major version is 17.
 
-- SQL files are in the root `migrations/` directory. There is no checked-in `supabase/config.toml` or `supabase/migrations/` chain.
-- The root SQL files are incremental changes; they do not create the complete initial HireWise schema.
-- The production migration ledger has 7 entries. The E2E ledger has 9. Their histories are not interchangeable.
-- Several recent SQL filenames in the repository have migration versions that differ from the versions recorded by the hosted projects. For example, the checked-in `20261129055418_consolidate_select_rls_policies.sql` is recorded as `20261129060010` in production and `20261129055653` in E2E.
-- Production records `secure_message_write_limits`, `add_foreign_key_query_indexes`, and `optimize_rls_policy_initplans`; E2E records additional initial-schema and bootstrap migrations that are not in the root migration directory.
+The chain starts with the core schema, applications, and the private resumes bucket, then installs the current RLS policies, AI and message rate limits, query indexes, and policy optimizations. The old root-level SQL snippets are no longer an active migration source; `migrations/README.md` points to the canonical chain. The root `supabase-schema.sql` remains only as a warning for old links and must not be executed.
 
-The exact hosted ledgers are:
+Validation on 2026-11-29 used Supabase CLI 3.4.0 and a fresh disposable local stack: all nine migrations applied during `supabase start`, and `supabase db lint` reported no schema errors. No hosted DDL or Auth settings were changed.
+
+Use `supabase start` for local development. `supabase db reset` recreates only the local database. Do not run `supabase db push` on production or E2E while their migration histories remain unreconciled.
+
+## Hosted migration ledgers
+
+The production migration ledger has 7 entries; E2E has 9. Their histories are not interchangeable.
 
 | Production version | Name |
 |---|---|
@@ -36,29 +38,18 @@ The exact hosted ledgers are:
 | `20261128165340` | `2026_11_28_rate_limit_ai_routes` |
 | `20261129055653` | `consolidate_select_rls_policies` |
 
-The root `supabase-schema.sql` is retained only as a warning for old links. It contains broad historical policies and is not safe to execute. No hosted database migration was applied as part of this code/documentation work.
+## Verified schema differences
 
-## Safe next steps
+Read-only checks on 2026-11-29 found:
 
-1. Export schema definitions only from production and E2E, then compare tables, constraints, functions, policies, and Storage configuration.
-2. Build a reviewed initial schema migration in the standard Supabase migration directory. It must preserve the current private resume bucket and least-privilege RLS rules.
-3. Map the checked-in incremental SQL to the exact changes already applied in each hosted project. Do not rename or replay historical migrations until that mapping is reviewed.
-4. Apply the canonical chain to the isolated E2E project and confirm authenticated RLS and Storage behavior before changing production.
+- Both projects have the same seven public application tables, RLS enabled on all seven, and the same private `resumes` bucket: PDF only, 10 MB maximum.
+- Production's `applications.status` and `applications.applied_at` columns are nullable, while E2E and the canonical fresh schema require both. Production currently has five applications and none of those values are NULL; E2E currently has no application rows.
+- Production has a `messages.content` length check for 1–4,000 characters, marked `NOT VALID`; E2E does not have that check.
+- Production has the database message-rate-limit trigger; E2E's ledger does not include the migration that creates it.
+- The authenticated RLS and resume-access integration checks passed all 5 cases in GitHub Actions run 64 against E2E. That coverage does not reconcile the projects' migration histories.
 
-Until then, a fresh Supabase project cannot be set up safely from this repository alone. Treat the migration chain as a release-readiness blocker, not a completed setup.
+## Remaining hosted-database work
 
+The new chain is for clean local or new databases. Existing hosted projects already contain tables and have different migration-ledger versions, so this baseline cannot be pushed over them. Create and review a separate forward-only reconciliation plan for production and E2E before applying any hosted migration. It must account for the nullable application columns and missing E2E message constraint/trigger, then verify the authenticated RLS and Storage paths again.
 
-## Live schema parity check
-
-Read-only checks against the connected projects on 2026-11-29 found:
-
-- Both projects have the same seven public application tables, and Row Level Security is enabled on all seven.
-- The authenticated RLS and resume-access integration suite passed all 5 checks in CI run 61 against the E2E project. This confirms those tested access paths, but it does not make the two migration histories interchangeable.
-- Production has a messages.content check requiring 1–4,000 characters. E2E has no check constraint on that column, so empty or oversized messages can be stored there even though production rejects them.
-- Production includes later message-write-limit, foreign-key-index, and RLS planner migrations that are absent from the E2E ledger.
-
-The E2E messages.content constraint and remaining migration drift still need a reviewed forward migration. Do not replay root-level SQL files or reset either hosted database to repair this. Generate and review the canonical migration source first, apply it to a disposable/local database, and run the authenticated RLS/Storage suite before reconciling hosted migration history.
-
-## Auth and advisor notes
-
-The production Supabase security advisor reports leaked-password protection disabled. The user has confirmed this project is on the Free plan; keep this as a known plan limitation until a plan that supports the setting is available. SMTP setup is also intentionally deferred. The performance advisor reports six unused indexes; because the project has little observed activity, do not drop them without query-usage evidence.
+Production also has leaked-password protection disabled because the account is on Supabase Free, and SMTP setup remains intentionally deferred. These are known service-plan/setup limitations, not changes made by this migration work. No production or E2E SQL was applied.

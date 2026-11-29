@@ -25,3 +25,4 @@ create index if not exists idx_messages_sender_id
 alter table public.applications
   drop constraint if exists unique_candidate_job;
 
+
